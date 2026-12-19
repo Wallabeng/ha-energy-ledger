@@ -29,6 +29,8 @@ tests/             # test_ledger.py (pure), test_init.py (HA + recorder)
   when changing names, update all three files.
 - Never commit a real ledger (contains private financial data); `.gitignore` excludes
   `energy_ledger.yaml`. Examples use made-up numbers.
+- Ledger schema: `settings`, `grid_fixed` (periods `{from: YYYY-MM, eur}`), `investments`,
+  `months`. Document schema changes in README.md and `LEDGER_HEADER` in ledger.py.
 - Recorder API in use: `StatisticMetaData` with `mean_type` + `unit_class` (no `has_mean`).
 
 ## Commands

@@ -75,6 +75,9 @@
       "break_even": {
         "name": "Break-even"
       },
+      "grid_fixed_current": {
+        "name": "Fixed grid part (current)"
+      },
       "self_sufficiency": {
         "name": "Self-sufficiency (12 months)"
       },
@@ -230,6 +233,30 @@
         }
       }
     },
+    "set_grid_fixed": {
+      "name": "Set fixed grid part",
+      "description": "Sets the fixed, consumption-independent grid part (EUR/month) valid from a month on, until the next period.",
+      "fields": {
+        "valid_from": {
+          "name": "Valid from",
+          "description": "First month as YYYY-MM."
+        },
+        "amount": {
+          "name": "Amount",
+          "description": "Fixed grid part per month (EUR)."
+        }
+      }
+    },
+    "remove_grid_fixed": {
+      "name": "Remove fixed grid part",
+      "description": "Removes the period starting in the given month.",
+      "fields": {
+        "valid_from": {
+          "name": "Valid from",
+          "description": "First month of the period as YYYY-MM."
+        }
+      }
+    },
     "reload": {
       "name": "Reload",
       "description": "Re-reads the ledger file after manual edits."
@@ -244,6 +271,9 @@
     },
     "month_not_found": {
       "message": "Month {month} is not in the ledger."
+    },
+    "grid_fixed_not_found": {
+      "message": "No fixed grid part starts in {month}."
     },
     "investment_not_found": {
       "message": "No investment with label {label}."

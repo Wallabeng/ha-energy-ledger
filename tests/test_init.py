@@ -219,6 +219,17 @@ async def test_sensors_form_actions_and_statistics(
     assert stored.months["2024-02"].bill == {"grid_eur": 40.0, "supplier_eur": 12}
     assert stored.months["2024-02"].note == "test"
 
+    # Fixed grid part over time
+    await hass.services.async_call(DOMAIN, "set_grid_fixed", {"valid_from": "2023-06", "amount": 5}, True)
+    assert float(state("sensor", "grid_fixed_current").state) == 5
+    assert state("sensor", "grid_fixed_current").attributes["periods"] == [{"from": "2023-06", "eur": 5.0}]
+    # January has its own grid_fixed_eur (10) on the bill, so its price is unchanged
+    assert float(state("sensor", "price_last_month").state) == pytest.approx(0.40)
+    await hass.services.async_call(DOMAIN, "remove_grid_fixed", {"valid_from": "2023-06"}, True)
+    assert float(state("sensor", "grid_fixed_current").state) == 0
+    with pytest.raises(ServiceValidationError):
+        await hass.services.async_call(DOMAIN, "remove_grid_fixed", {"valid_from": "2023-06"}, True)
+
     # Investments
     await hass.services.async_call(
         DOMAIN, "add_investment", {"date": "2024-02-01", "label": "Subsidy", "amount": 300}, True

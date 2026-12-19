@@ -69,4 +69,28 @@ remove_investment:
       required: true
       selector:
         text:
+set_grid_fixed:
+  fields:
+    valid_from:
+      required: true
+      example: "2025-04"
+      selector:
+        text:
+    amount:
+      required: true
+      example: 9.5
+      selector:
+        number:
+          min: 0
+          max: 10000
+          step: 0.01
+          mode: box
+          unit_of_measurement: EUR
+remove_grid_fixed:
+  fields:
+    valid_from:
+      required: true
+      example: "2025-04"
+      selector:
+        text:
 reload:

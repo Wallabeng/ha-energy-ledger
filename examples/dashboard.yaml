@@ -107,6 +107,8 @@ views:
                 name: Netto-Investition
               - entity: sensor.energy_ledger_average_monthly_benefit_12_months
                 name: Ø Nutzen / Monat
+              - entity: sensor.energy_ledger_fixed_grid_part_current
+                name: Netz-Fixanteil aktuell
       - type: grid
         column_span: 2
         cards:
@@ -207,6 +209,12 @@ views:
               {% else %}✅ Alle abgeschlossenen Monate vollständig.{% endif %}
 
 
+              **Netz-Fixanteil aktuell:** {{ states('sensor.energy_ledger_fixed_grid_part_current') }} €/Monat
+              {%- for p in state_attr('sensor.energy_ledger_fixed_grid_part_current', 'periods') or [] %}
+              · ab {{ p.from }}: {{ p.eur }} €{% endfor %}
+
+
+              Netz-Fixanteil ändern: `energy_ledger.set_grid_fixed` (gültig ab Monat).
               Investitionen ändern: *Entwicklerwerkzeuge → Aktionen →*
               `energy_ledger.add_investment` / `energy_ledger.remove_investment`.
               Ledger-Datei manuell bearbeitet? `energy_ledger.reload` ausführen.

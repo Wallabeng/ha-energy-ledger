@@ -1,8 +1,12 @@
 # Example ledger with made-up numbers. Copy to /config/energy_ledger.yaml.
 version: 1
 settings:
-  default_grid_fixed_eur: 9.5      # fixed grid fees per month when a bill has no grid_fixed_eur
   min_import_kwh_for_price: 50.0   # below this, the trailing 12-month price is used
+grid_fixed:                        # fixed grid fees per month, valid from a month on
+- from: 2024-01
+  eur: 9.5
+- from: 2025-01
+  eur: 10.8
 investments:
 - date: '2024-04-15'
   label: PV system

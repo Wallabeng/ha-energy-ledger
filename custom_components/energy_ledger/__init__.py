@@ -22,12 +22,15 @@ from .const import (
     ATTR_LABEL,
     ATTR_MONTH,
     ATTR_NOTE,
+    ATTR_VALID_FROM,
     DOMAIN,
     FORM_FIELDS,
     SERVICE_ADD_INVESTMENT,
     SERVICE_DELETE_MONTH,
     SERVICE_RELOAD,
+    SERVICE_REMOVE_GRID_FIXED,
     SERVICE_REMOVE_INVESTMENT,
+    SERVICE_SET_GRID_FIXED,
     SERVICE_SET_MONTH,
 )
 from .coordinator import EnergyLedgerCoordinator
@@ -113,6 +116,10 @@ ADD_INVESTMENT_SCHEMA = vol.Schema(
     }
 )
 REMOVE_INVESTMENT_SCHEMA = vol.Schema({vol.Required(ATTR_LABEL): cv.string})
+SET_GRID_FIXED_SCHEMA = vol.Schema(
+    {vol.Required(ATTR_VALID_FROM): _month, vol.Required(ATTR_AMOUNT): _AMOUNT}
+)
+REMOVE_GRID_FIXED_SCHEMA = vol.Schema({vol.Required(ATTR_VALID_FROM): _month})
 
 
 def _coordinator(hass: HomeAssistant) -> EnergyLedgerCoordinator:
@@ -193,6 +200,25 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
         await _apply(hass, mutate)
 
+    async def set_grid_fixed(call: ServiceCall) -> None:
+        valid_from, amount = call.data[ATTR_VALID_FROM], call.data[ATTR_AMOUNT]
+        await _apply(hass, lambda ledger: ledger.set_grid_fixed(valid_from, amount))
+
+    async def remove_grid_fixed(call: ServiceCall) -> None:
+        valid_from = call.data[ATTR_VALID_FROM]
+
+        def mutate(ledger: Ledger) -> None:
+            remaining = [p for p in ledger.grid_fixed if p.valid_from != valid_from]
+            if len(remaining) == len(ledger.grid_fixed):
+                raise ServiceValidationError(
+                    translation_domain=DOMAIN,
+                    translation_key="grid_fixed_not_found",
+                    translation_placeholders={"month": valid_from},
+                )
+            ledger.grid_fixed = remaining
+
+        await _apply(hass, mutate)
+
     async def reload(call: ServiceCall) -> None:
         coordinator = _coordinator(hass)
         try:
@@ -214,6 +240,10 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     hass.services.async_register(DOMAIN, SERVICE_ADD_INVESTMENT, add_investment, schema=ADD_INVESTMENT_SCHEMA)
     hass.services.async_register(
         DOMAIN, SERVICE_REMOVE_INVESTMENT, remove_investment, schema=REMOVE_INVESTMENT_SCHEMA
+    )
+    hass.services.async_register(DOMAIN, SERVICE_SET_GRID_FIXED, set_grid_fixed, schema=SET_GRID_FIXED_SCHEMA)
+    hass.services.async_register(
+        DOMAIN, SERVICE_REMOVE_GRID_FIXED, remove_grid_fixed, schema=REMOVE_GRID_FIXED_SCHEMA
     )
     hass.services.async_register(DOMAIN, SERVICE_RELOAD, reload)
     return True

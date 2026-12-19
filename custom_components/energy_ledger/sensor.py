@@ -132,6 +132,14 @@ SENSORS: tuple[LedgerSensorDescription, ...] = (
         value_fn=lambda s: s.break_even,
     ),
     LedgerSensorDescription(
+        key="grid_fixed_current",
+        device_class=SensorDeviceClass.MONETARY,
+        native_unit_of_measurement=EUR,
+        suggested_display_precision=2,
+        value_fn=lambda s: s.grid_fixed_current_eur,
+        attrs_fn=lambda s: {"periods": [{"from": m, "eur": v} for m, v in s.grid_fixed_periods]},
+    ),
+    LedgerSensorDescription(
         key="self_sufficiency",
         native_unit_of_measurement=PERCENTAGE,
         suggested_display_precision=1,

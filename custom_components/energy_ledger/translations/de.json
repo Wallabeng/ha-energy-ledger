@@ -75,6 +75,9 @@
       "break_even": {
         "name": "Break-even"
       },
+      "grid_fixed_current": {
+        "name": "Netz Fixanteil (aktuell)"
+      },
       "self_sufficiency": {
         "name": "Autarkie (12 Monate)"
       },
@@ -230,6 +233,30 @@
         }
       }
     },
+    "set_grid_fixed": {
+      "name": "Netz-Fixanteil setzen",
+      "description": "Setzt den verbrauchsunabhängigen Netz-Fixanteil (EUR/Monat), gültig ab einem Monat bis zur nächsten Periode.",
+      "fields": {
+        "valid_from": {
+          "name": "Gültig ab",
+          "description": "Erster Monat als JJJJ-MM."
+        },
+        "amount": {
+          "name": "Betrag",
+          "description": "Netz-Fixanteil pro Monat (EUR)."
+        }
+      }
+    },
+    "remove_grid_fixed": {
+      "name": "Netz-Fixanteil entfernen",
+      "description": "Entfernt die Periode, die im angegebenen Monat beginnt.",
+      "fields": {
+        "valid_from": {
+          "name": "Gültig ab",
+          "description": "Erster Monat der Periode als JJJJ-MM."
+        }
+      }
+    },
     "reload": {
       "name": "Neu laden",
       "description": "Liest die Ledger-Datei nach manuellen Änderungen neu ein."
@@ -244,6 +271,9 @@
     },
     "month_not_found": {
       "message": "Monat {month} ist nicht im Ledger."
+    },
+    "grid_fixed_not_found": {
+      "message": "Keine Netz-Fixanteil-Periode beginnt in {month}."
     },
     "investment_not_found": {
       "message": "Keine Investition mit Bezeichnung {label}."
