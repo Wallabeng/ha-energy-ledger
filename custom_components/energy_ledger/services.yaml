@@ -1,0 +1,72 @@
+set_month:
+  fields:
+    month:
+      required: true
+      example: "2026-11"
+      selector:
+        text:
+    grid_eur: &eur
+      selector:
+        number:
+          min: 0
+          max: 100000
+          step: 0.01
+          mode: box
+          unit_of_measurement: EUR
+    grid_fixed_eur: *eur
+    supplier_eur: *eur
+    community_eur: *eur
+    supplier_kwh: &kwh
+      selector:
+        number:
+          min: 0
+          max: 1000000
+          step: 0.001
+          mode: box
+          unit_of_measurement: kWh
+    community_kwh: *kwh
+    feed_in_oemag_eur: *eur
+    feed_in_oemag_kwh: *kwh
+    feed_in_community_eur: *eur
+    feed_in_community_kwh: *kwh
+    production_kwh: *kwh
+    import_kwh: *kwh
+    export_kwh: *kwh
+    note:
+      selector:
+        text:
+delete_month:
+  fields:
+    month:
+      required: true
+      example: "2026-11"
+      selector:
+        text:
+add_investment:
+  fields:
+    date:
+      required: true
+      selector:
+        date:
+    label:
+      required: true
+      example: "Battery"
+      selector:
+        text:
+    amount:
+      required: true
+      example: -5000
+      selector:
+        number:
+          min: -1000000
+          max: 1000000
+          step: 0.01
+          mode: box
+          unit_of_measurement: EUR
+remove_investment:
+  fields:
+    label:
+      required: true
+      selector:
+        text:
+reload:

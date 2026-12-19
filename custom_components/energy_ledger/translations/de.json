@@ -1,0 +1,252 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Energy Ledger",
+        "description": "Monatliches Journal für Stromrechnungen, Einspeisevergütung und PV-Investitionen.",
+        "data": {
+          "ledger_file": "Ledger-Datei",
+          "production_entity": "PV-Produktion (Energie)",
+          "grid_import_entity": "Netzbezug (Energie)",
+          "grid_export_entity": "Netzeinspeisung (Energie)"
+        },
+        "data_description": {
+          "ledger_file": "YAML-Datei relativ zum Konfigurationsordner. Wird angelegt, falls sie fehlt.",
+          "production_entity": "Gesamtenergie-Sensor der PV, z. B. Fronius Wechselrichter Gesamtenergie.",
+          "grid_import_entity": "Aus dem Netz bezogene Energie, z. B. Fronius Smart Meter Bezug.",
+          "grid_export_entity": "Ins Netz eingespeiste Energie, z. B. Fronius Smart Meter Einspeisung."
+        }
+      }
+    },
+    "error": {
+      "invalid_file_name": "Bitte einen relativen .yaml-Dateinamen im Konfigurationsordner angeben.",
+      "invalid_ledger": "Die Datei existiert, ist aber kein gültiges Ledger."
+    },
+    "abort": {
+      "single_instance_allowed": "Bereits eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Energy Ledger",
+        "data": {
+          "production_entity": "PV-Produktion (Energie)",
+          "grid_import_entity": "Netzbezug (Energie)",
+          "grid_export_entity": "Netzeinspeisung (Energie)"
+        },
+        "data_description": {
+          "production_entity": "Gesamtenergie-Sensor der PV, z. B. Fronius Wechselrichter Gesamtenergie.",
+          "grid_import_entity": "Aus dem Netz bezogene Energie, z. B. Fronius Smart Meter Bezug.",
+          "grid_export_entity": "Ins Netz eingespeiste Energie, z. B. Fronius Smart Meter Einspeisung."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "price_last_month": {
+        "name": "Bezahlter Preis Vormonat"
+      },
+      "benefit_last_month": {
+        "name": "PV-Nutzen Vormonat"
+      },
+      "benefit_current_month": {
+        "name": "PV-Nutzen laufender Monat (Schätzung)"
+      },
+      "net_cost_last_month": {
+        "name": "Netto-Stromkosten Vormonat"
+      },
+      "benefit_total": {
+        "name": "PV-Nutzen gesamt"
+      },
+      "investment_total": {
+        "name": "Netto-Investition"
+      },
+      "open_amount": {
+        "name": "Offener Betrag"
+      },
+      "payback": {
+        "name": "Amortisation"
+      },
+      "avg_monthly_benefit": {
+        "name": "Ø PV-Nutzen pro Monat (12 Monate)"
+      },
+      "break_even": {
+        "name": "Break-even"
+      },
+      "self_sufficiency": {
+        "name": "Autarkie (12 Monate)"
+      },
+      "self_consumption_ratio": {
+        "name": "Eigenverbrauchsquote (12 Monate)"
+      }
+    },
+    "select": {
+      "form_month": {
+        "name": "Formular: Monat"
+      }
+    },
+    "button": {
+      "form_save": {
+        "name": "Formular: Rechnung speichern"
+      }
+    },
+    "number": {
+      "form_bill_grid_eur": {
+        "name": "Rechnung: Netz"
+      },
+      "form_bill_grid_fixed_eur": {
+        "name": "Rechnung: Netz Fixanteil"
+      },
+      "form_bill_supplier_eur": {
+        "name": "Rechnung: Energie (Lieferant)"
+      },
+      "form_bill_community_eur": {
+        "name": "Rechnung: Energiegemeinschaft"
+      },
+      "form_bill_supplier_kwh": {
+        "name": "Rechnung: Bezug Lieferant kWh"
+      },
+      "form_bill_community_kwh": {
+        "name": "Rechnung: Bezug EG kWh"
+      },
+      "form_feed_in_oemag_eur": {
+        "name": "Einspeisung: OeMAG €"
+      },
+      "form_feed_in_oemag_kwh": {
+        "name": "Einspeisung: OeMAG kWh"
+      },
+      "form_feed_in_community_eur": {
+        "name": "Einspeisung: EG €"
+      },
+      "form_feed_in_community_kwh": {
+        "name": "Einspeisung: EG kWh"
+      }
+    }
+  },
+  "services": {
+    "set_month": {
+      "name": "Monat setzen",
+      "description": "Legt einen Monat an oder aktualisiert ihn. Nur die angegebenen Felder werden geändert.",
+      "fields": {
+        "month": {
+          "name": "Monat",
+          "description": "Abrechnungsmonat als JJJJ-MM."
+        },
+        "grid_eur": {
+          "name": "Netz",
+          "description": "Betrag Netzbetreiber (EUR)."
+        },
+        "grid_fixed_eur": {
+          "name": "Netz Fixanteil",
+          "description": "Verbrauchsunabhängiger Anteil des Netzbetrags (EUR)."
+        },
+        "supplier_eur": {
+          "name": "Energie (Lieferant)",
+          "description": "Betrag Energielieferant (EUR)."
+        },
+        "community_eur": {
+          "name": "Energiegemeinschaft",
+          "description": "Bezug von der Energiegemeinschaft (EUR)."
+        },
+        "supplier_kwh": {
+          "name": "Lieferant kWh",
+          "description": "Vom Lieferanten verrechnete kWh."
+        },
+        "community_kwh": {
+          "name": "EG kWh",
+          "description": "Von der Energiegemeinschaft verrechnete kWh."
+        },
+        "feed_in_oemag_eur": {
+          "name": "Einspeisung OeMAG",
+          "description": "OeMAG-Vergütung (EUR)."
+        },
+        "feed_in_oemag_kwh": {
+          "name": "Einspeisung OeMAG kWh",
+          "description": "An OeMAG verkaufte kWh."
+        },
+        "feed_in_community_eur": {
+          "name": "Einspeisung EG",
+          "description": "Vergütung der Energiegemeinschaft (EUR)."
+        },
+        "feed_in_community_kwh": {
+          "name": "Einspeisung EG kWh",
+          "description": "An die Energiegemeinschaft verkaufte kWh."
+        },
+        "production_kwh": {
+          "name": "Produktion kWh",
+          "description": "Ersatzwert, falls keine Statistik für den Monat existiert."
+        },
+        "import_kwh": {
+          "name": "Netzbezug kWh",
+          "description": "Ersatzwert, falls keine Statistik für den Monat existiert."
+        },
+        "export_kwh": {
+          "name": "Einspeisung kWh",
+          "description": "Ersatzwert, falls keine Statistik für den Monat existiert."
+        },
+        "note": {
+          "name": "Notiz",
+          "description": "Freitext."
+        }
+      }
+    },
+    "delete_month": {
+      "name": "Monat löschen",
+      "description": "Entfernt einen Monat aus dem Ledger.",
+      "fields": {
+        "month": {
+          "name": "Monat",
+          "description": "Abrechnungsmonat als JJJJ-MM."
+        }
+      }
+    },
+    "add_investment": {
+      "name": "Investition hinzufügen",
+      "description": "Fügt eine Investition (negativer Betrag) oder Förderung (positiver Betrag) hinzu.",
+      "fields": {
+        "date": {
+          "name": "Datum",
+          "description": "Datum der Zahlung."
+        },
+        "label": {
+          "name": "Bezeichnung",
+          "description": "Kurze Beschreibung."
+        },
+        "amount": {
+          "name": "Betrag",
+          "description": "Negativ für Ausgaben, positiv für Förderungen (EUR)."
+        }
+      }
+    },
+    "remove_investment": {
+      "name": "Investition entfernen",
+      "description": "Entfernt alle Investitionen mit dieser Bezeichnung.",
+      "fields": {
+        "label": {
+          "name": "Bezeichnung",
+          "description": "Bezeichnung der zu entfernenden Investition."
+        }
+      }
+    },
+    "reload": {
+      "name": "Neu laden",
+      "description": "Liest die Ledger-Datei nach manuellen Änderungen neu ein."
+    }
+  },
+  "exceptions": {
+    "not_loaded": {
+      "message": "Energy Ledger ist nicht geladen."
+    },
+    "ledger_error": {
+      "message": "Ledger-Fehler: {error}"
+    },
+    "month_not_found": {
+      "message": "Monat {month} ist nicht im Ledger."
+    },
+    "investment_not_found": {
+      "message": "Keine Investition mit Bezeichnung '{label}'."
+    }
+  }
+}

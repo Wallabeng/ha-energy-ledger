@@ -1,0 +1,212 @@
+# Example dashboard for Energy Ledger (Settings > Dashboards > Add dashboard >
+# "New dashboard from scratch" > ⋮ > Raw configuration editor; paste this).
+#
+# Requires: apexcharts-card (HACS) for the amortisation chart. Everything else
+# uses built-in cards.
+#
+# Replace the three Fronius entity ids below with yours (search & replace):
+#   sensor.fronius_energy_total        - PV production (total_increasing)
+#   sensor.smart_meter_energy_consumed - grid import
+#   sensor.smart_meter_energy_produced - grid export
+# Entity ids of the Energy Ledger entities are derived from their English
+# names; if yours differ, adjust them as well.
+title: Strom & PV
+views:
+  - title: Übersicht
+    path: uebersicht
+    type: sections
+    max_columns: 4
+    sections:
+      - type: grid
+        cards:
+          - type: heading
+            heading: Kennzahlen
+          - type: tile
+            entity: sensor.energy_ledger_self_sufficiency_12_months
+            name: Autarkie (12 Monate)
+            icon: mdi:home-battery
+          - type: tile
+            entity: sensor.energy_ledger_self_consumption_ratio_12_months
+            name: Eigenverbrauchsquote (12 Monate)
+            icon: mdi:solar-power
+          - type: tile
+            entity: sensor.energy_ledger_pv_benefit_last_month
+            name: PV-Nutzen Vormonat
+            icon: mdi:cash-plus
+          - type: tile
+            entity: sensor.energy_ledger_paid_price_last_month
+            name: Bezahlter Preis Vormonat
+            icon: mdi:currency-eur
+      - type: grid
+        column_span: 3
+        cards:
+          - type: heading
+            heading: Amortisation
+          - type: custom:apexcharts-card
+            graph_span: 13y
+            span:
+              start: year
+              offset: -3y
+            header:
+              show: false
+            yaxis:
+              - min: 0
+                decimals: 0
+                apex_config:
+                  labels:
+                    formatter: |
+                      EVAL:function(v) { return Math.round(v).toLocaleString() + " €"; }
+            apex_config:
+              legend:
+                show: true
+              stroke:
+                dashArray: [0, 6, 4]
+            series:
+              - entity: sensor.energy_ledger_pv_benefit_total
+                name: PV-Nutzen kumuliert
+                type: area
+                color: "#00a888"
+                opacity: 0.25
+                stroke_width: 2
+                data_generator: |
+                  return entity.attributes.cumulative.map(([m, v]) => [new Date(m + "-01").getTime(), v]);
+              - entity: sensor.energy_ledger_pv_benefit_total
+                name: Prognose
+                type: line
+                color: "#00a888"
+                stroke_width: 2
+                data_generator: |
+                  return entity.attributes.projection.map(([m, v]) => [new Date(m + "-01").getTime(), v]);
+              - entity: sensor.energy_ledger_net_investment
+                name: Netto-Investition
+                type: line
+                color: "#9b9b9b"
+                stroke_width: 1
+                data_generator: |
+                  const inv = -parseFloat(entity.state);
+                  const now = new Date();
+                  return [[new Date(now.getFullYear() - 3, 0, 1).getTime(), inv],
+                          [new Date(now.getFullYear() + 10, 0, 1).getTime(), inv]];
+      - type: grid
+        cards:
+          - type: heading
+            heading: Investition
+          - type: gauge
+            entity: sensor.energy_ledger_payback
+            name: Amortisiert
+            min: 0
+            max: 100
+            needle: false
+          - type: entities
+            entities:
+              - entity: sensor.energy_ledger_open_amount
+                name: Offen
+              - entity: sensor.energy_ledger_break_even
+                name: Break-even
+              - entity: sensor.energy_ledger_net_investment
+                name: Netto-Investition
+              - entity: sensor.energy_ledger_average_monthly_benefit_12_months
+                name: Ø Nutzen / Monat
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: Verbrauch pro Monat
+          - type: statistics-graph
+            chart_type: bar
+            period: month
+            days_to_show: 1095
+            stat_types: [change]
+            entities:
+              - entity: energy_ledger:self_consumption
+                name: Eigenverbrauch PV
+              - entity: sensor.smart_meter_energy_consumed
+                name: Netzbezug
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: Netto-Stromkosten pro Monat
+          - type: statistics-graph
+            chart_type: bar
+            period: month
+            days_to_show: 1095
+            stat_types: [change]
+            entities:
+              - entity: energy_ledger:net_cost
+                name: Einspeisung − Rechnung
+          - type: statistics-graph
+            chart_type: line
+            period: month
+            days_to_show: 1095
+            stat_types: [mean]
+            entities:
+              - entity: energy_ledger:price
+                name: Bezahlter Preis €/kWh
+
+  - title: Pflege
+    path: pflege
+    type: sections
+    max_columns: 3
+    sections:
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: Rechnung erfassen
+          - type: markdown
+            content: >-
+              Monat wählen – gespeicherte Werte werden geladen. Werte eintragen und
+              **Rechnung speichern** drücken. Leere Felder werden nicht gespeichert.
+          - type: entities
+            show_header_toggle: false
+            entities:
+              - entity: select.energy_ledger_form_month
+                name: Monat
+              - type: section
+                label: Rechnung
+              - entity: number.energy_ledger_bill_grid
+                name: Netz €
+              - entity: number.energy_ledger_bill_grid_fixed_part
+                name: davon Fixanteil €
+              - entity: number.energy_ledger_bill_supplier_energy
+                name: Energie (Lieferant) €
+              - entity: number.energy_ledger_bill_energy_community
+                name: Energiegemeinschaft €
+              - entity: number.energy_ledger_bill_supplier_kwh
+                name: Bezug Lieferant kWh
+              - entity: number.energy_ledger_bill_energy_community_kwh
+                name: Bezug EG kWh
+              - type: section
+                label: Einspeisung
+              - entity: number.energy_ledger_feed_in_oemag
+                name: OeMAG €
+              - entity: number.energy_ledger_feed_in_oemag_kwh
+                name: OeMAG kWh
+              - entity: number.energy_ledger_feed_in_energy_community
+                name: EG €
+              - entity: number.energy_ledger_feed_in_energy_community_kwh
+                name: EG kWh
+          - type: button
+            entity: button.energy_ledger_form_save_bill
+            name: Rechnung speichern
+            icon: mdi:content-save
+            tap_action:
+              action: perform-action
+              perform_action: button.press
+              target:
+                entity_id: button.energy_ledger_form_save_bill
+      - type: grid
+        cards:
+          - type: heading
+            heading: Status
+          - type: markdown
+            content: >-
+              {% set missing = state_attr('sensor.energy_ledger_pv_benefit_total', 'missing_months') or [] %}
+              {% if missing %}⚠️ **Unvollständige Monate:** {{ missing | join(', ') }}
+              {% else %}✅ Alle abgeschlossenen Monate vollständig.{% endif %}
+
+
+              Investitionen ändern: *Entwicklerwerkzeuge → Aktionen →*
+              `energy_ledger.add_investment` / `energy_ledger.remove_investment`.
+              Ledger-Datei manuell bearbeitet? `energy_ledger.reload` ausführen.

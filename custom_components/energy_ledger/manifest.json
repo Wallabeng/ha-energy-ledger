@@ -1,0 +1,14 @@
+{
+  "domain": "energy_ledger",
+  "name": "Energy Ledger",
+  "codeowners": ["@Wallabeng"],
+  "config_flow": true,
+  "dependencies": ["recorder"],
+  "documentation": "https://github.com/Wallabeng/ha-energy-ledger",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/Wallabeng/ha-energy-ledger/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "0.1.0"
+}

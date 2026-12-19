@@ -1,0 +1,252 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Energy Ledger",
+        "description": "Monthly ledger of electricity bills, feed-in compensation and PV investments.",
+        "data": {
+          "ledger_file": "Ledger file",
+          "production_entity": "PV production energy",
+          "grid_import_entity": "Grid import energy",
+          "grid_export_entity": "Grid export energy"
+        },
+        "data_description": {
+          "ledger_file": "YAML file relative to the configuration folder. Created if it does not exist.",
+          "production_entity": "Total PV energy sensor, e.g. the Fronius inverter's total energy.",
+          "grid_import_entity": "Energy imported from the grid, e.g. Fronius Smart Meter consumed energy.",
+          "grid_export_entity": "Energy exported to the grid, e.g. Fronius Smart Meter produced energy."
+        }
+      }
+    },
+    "error": {
+      "invalid_file_name": "Use a relative .yaml file name inside the configuration folder.",
+      "invalid_ledger": "The file exists but is not a valid ledger."
+    },
+    "abort": {
+      "single_instance_allowed": "Already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Energy Ledger",
+        "data": {
+          "production_entity": "PV production energy",
+          "grid_import_entity": "Grid import energy",
+          "grid_export_entity": "Grid export energy"
+        },
+        "data_description": {
+          "production_entity": "Total PV energy sensor, e.g. the Fronius inverter's total energy.",
+          "grid_import_entity": "Energy imported from the grid, e.g. Fronius Smart Meter consumed energy.",
+          "grid_export_entity": "Energy exported to the grid, e.g. Fronius Smart Meter produced energy."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "price_last_month": {
+        "name": "Paid price last month"
+      },
+      "benefit_last_month": {
+        "name": "PV benefit last month"
+      },
+      "benefit_current_month": {
+        "name": "PV benefit this month (estimate)"
+      },
+      "net_cost_last_month": {
+        "name": "Net electricity cost last month"
+      },
+      "benefit_total": {
+        "name": "PV benefit total"
+      },
+      "investment_total": {
+        "name": "Net investment"
+      },
+      "open_amount": {
+        "name": "Open amount"
+      },
+      "payback": {
+        "name": "Payback"
+      },
+      "avg_monthly_benefit": {
+        "name": "Average monthly benefit (12 months)"
+      },
+      "break_even": {
+        "name": "Break-even"
+      },
+      "self_sufficiency": {
+        "name": "Self-sufficiency (12 months)"
+      },
+      "self_consumption_ratio": {
+        "name": "Self-consumption ratio (12 months)"
+      }
+    },
+    "select": {
+      "form_month": {
+        "name": "Form: month"
+      }
+    },
+    "button": {
+      "form_save": {
+        "name": "Form: save bill"
+      }
+    },
+    "number": {
+      "form_bill_grid_eur": {
+        "name": "Bill: grid"
+      },
+      "form_bill_grid_fixed_eur": {
+        "name": "Bill: grid fixed part"
+      },
+      "form_bill_supplier_eur": {
+        "name": "Bill: supplier energy"
+      },
+      "form_bill_community_eur": {
+        "name": "Bill: energy community"
+      },
+      "form_bill_supplier_kwh": {
+        "name": "Bill: supplier kWh"
+      },
+      "form_bill_community_kwh": {
+        "name": "Bill: energy community kWh"
+      },
+      "form_feed_in_oemag_eur": {
+        "name": "Feed-in: OeMAG"
+      },
+      "form_feed_in_oemag_kwh": {
+        "name": "Feed-in: OeMAG kWh"
+      },
+      "form_feed_in_community_eur": {
+        "name": "Feed-in: energy community"
+      },
+      "form_feed_in_community_kwh": {
+        "name": "Feed-in: energy community kWh"
+      }
+    }
+  },
+  "services": {
+    "set_month": {
+      "name": "Set month",
+      "description": "Creates or updates a ledger month. Only the given fields are changed.",
+      "fields": {
+        "month": {
+          "name": "Month",
+          "description": "Billing month as YYYY-MM."
+        },
+        "grid_eur": {
+          "name": "Grid",
+          "description": "Grid operator amount (EUR)."
+        },
+        "grid_fixed_eur": {
+          "name": "Grid fixed part",
+          "description": "Fixed, consumption-independent part of the grid amount (EUR)."
+        },
+        "supplier_eur": {
+          "name": "Supplier energy",
+          "description": "Energy supplier amount (EUR)."
+        },
+        "community_eur": {
+          "name": "Energy community",
+          "description": "Energy community purchase amount (EUR)."
+        },
+        "supplier_kwh": {
+          "name": "Supplier kWh",
+          "description": "kWh billed by the supplier."
+        },
+        "community_kwh": {
+          "name": "Energy community kWh",
+          "description": "kWh billed by the energy community."
+        },
+        "feed_in_oemag_eur": {
+          "name": "Feed-in OeMAG",
+          "description": "OeMAG compensation (EUR)."
+        },
+        "feed_in_oemag_kwh": {
+          "name": "Feed-in OeMAG kWh",
+          "description": "kWh sold to OeMAG."
+        },
+        "feed_in_community_eur": {
+          "name": "Feed-in energy community",
+          "description": "Energy community compensation (EUR)."
+        },
+        "feed_in_community_kwh": {
+          "name": "Feed-in energy community kWh",
+          "description": "kWh sold to the energy community."
+        },
+        "production_kwh": {
+          "name": "Production kWh",
+          "description": "Fallback when no statistics exist for this month."
+        },
+        "import_kwh": {
+          "name": "Grid import kWh",
+          "description": "Fallback when no statistics exist for this month."
+        },
+        "export_kwh": {
+          "name": "Grid export kWh",
+          "description": "Fallback when no statistics exist for this month."
+        },
+        "note": {
+          "name": "Note",
+          "description": "Free text note."
+        }
+      }
+    },
+    "delete_month": {
+      "name": "Delete month",
+      "description": "Removes a month from the ledger.",
+      "fields": {
+        "month": {
+          "name": "Month",
+          "description": "Billing month as YYYY-MM."
+        }
+      }
+    },
+    "add_investment": {
+      "name": "Add investment",
+      "description": "Adds an investment (negative amount) or subsidy (positive amount).",
+      "fields": {
+        "date": {
+          "name": "Date",
+          "description": "Date of the payment."
+        },
+        "label": {
+          "name": "Label",
+          "description": "Short description."
+        },
+        "amount": {
+          "name": "Amount",
+          "description": "Negative for expenses, positive for subsidies (EUR)."
+        }
+      }
+    },
+    "remove_investment": {
+      "name": "Remove investment",
+      "description": "Removes all investments with the given label.",
+      "fields": {
+        "label": {
+          "name": "Label",
+          "description": "Label of the investment to remove."
+        }
+      }
+    },
+    "reload": {
+      "name": "Reload",
+      "description": "Re-reads the ledger file after manual edits."
+    }
+  },
+  "exceptions": {
+    "not_loaded": {
+      "message": "Energy Ledger is not loaded."
+    },
+    "ledger_error": {
+      "message": "Ledger error: {error}"
+    },
+    "month_not_found": {
+      "message": "Month {month} is not in the ledger."
+    },
+    "investment_not_found": {
+      "message": "No investment with label '{label}'."
+    }
+  }
+}
