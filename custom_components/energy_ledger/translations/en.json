@@ -246,7 +246,7 @@
       "message": "Month {month} is not in the ledger."
     },
     "investment_not_found": {
-      "message": "No investment with label '{label}'."
+      "message": "No investment with label {label}."
     }
   }
 }
