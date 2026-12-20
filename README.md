@@ -116,6 +116,7 @@ stored values; pressing *save* replaces that month's bill and feed-in sections
 | `energy_ledger.remove_investment` | remove investments by label |
 | `energy_ledger.set_grid_fixed` / `set_supplier_fixed` | set the fixed grid / supplier part (EUR/month) valid from a month on (`valid_from`, `amount`); replaces a period with the same start |
 | `energy_ledger.remove_grid_fixed` / `remove_supplier_fixed` | remove the period starting in `valid_from` |
+| `energy_ledger.export_calculation` | write the detailed calculation as CSV (see below); returns a summary |
 | `energy_ledger.reload` | re-read the file after manual edits |
 
 ## Entities
@@ -129,6 +130,21 @@ stored values; pressing *save* replaces that month's bill and feed-in sections
 | Net investment, Open amount, Payback (%), Average monthly benefit, Break-even (date) | |
 | Fixed grid part (current), Fixed supplier part (current) | EUR/month valid this month; attribute `periods` |
 | Self-sufficiency, Self-consumption ratio | last 12 complete months |
+
+## Checking the calculation (export)
+
+Press **Export calculation** (diagnostic button) or run `energy_ledger.export_calculation`
+(optional `file_name`, default `energy_ledger_export.csv`). The CSV in `/config`
+has one row per month with every input, its source and each intermediate step:
+
+* bill parts, fixed grid/supplier part applied and their source (`bill` / `period` / `none`),
+  variable part, billed kWh,
+* the month's own price, the price used, `price_source` and the basis
+  (EUR, kWh and months of the trailing average),
+* production / import / export from **statistics** and from the **ledger** side by side,
+  the value used and its source,
+* self-consumption, consumption, feed-in (and the rate used when estimated),
+* benefit split into the self-consumption part and feed-in, cumulative benefit, net cost.
 
 ## Statistics
 

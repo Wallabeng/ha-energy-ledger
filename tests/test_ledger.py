@@ -257,3 +257,36 @@ def test_example_ledger_is_valid() -> None:
     ledger = parse_ledger(text)
     assert len(ledger.months) == 3
     assert sum(inv.amount for inv in ledger.investments) == -15500
+
+
+def test_export_rows_and_csv() -> None:
+    import csv
+    import io
+
+    from custom_components.energy_ledger.ledger import EXPORT_COLUMNS, export_csv, export_rows
+
+    ledger = parse_ledger(SAMPLE)
+    energy = {"2024-01": MonthEnergy(production_kwh=320, import_kwh=None, export_kwh=None)}
+    summary = compute(ledger, energy, date(2024, 2, 10))
+    rows = export_rows(ledger, energy, summary)
+    jan = rows[0]
+    assert set(jan) == set(EXPORT_COLUMNS)
+    assert jan["stat_production_kwh"] == 320
+    assert jan["ledger_production_kwh"] == 300
+    assert jan["production_source"] == "statistics"
+    assert jan["import_source"] == "ledger"
+    assert jan["grid_fixed_eur"] == 10 and jan["grid_fixed_source"] == "bill"
+    assert jan["supplier_fixed_eur"] == 0 and jan["supplier_fixed_source"] == "none"
+    assert jan["bill_variable_eur"] == pytest.approx(40)
+    assert jan["price_basis_months"] == "2024-01"
+    assert jan["benefit_self_consumption_eur"] == pytest.approx(220 * 0.40)
+    assert jan["benefit_eur"] == pytest.approx(220 * 0.40 + 8)
+    assert jan["cumulative_benefit_eur"] == pytest.approx(96)
+    feb = rows[1]
+    assert feb["complete"] is False and feb["price_source"] == "estimate"
+
+    parsed = list(csv.DictReader(io.StringIO(export_csv(rows))))
+    assert len(parsed) == 2
+    assert list(parsed[0]) == list(EXPORT_COLUMNS)
+    assert float(parsed[0]["price_eur_kwh"]) == pytest.approx(0.4)
+    assert parsed[1]["benefit_eur"] == ""

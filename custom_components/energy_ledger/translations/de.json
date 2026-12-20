@@ -96,6 +96,9 @@
     "button": {
       "form_save": {
         "name": "Formular: Rechnung speichern"
+      },
+      "export": {
+        "name": "Berechnung exportieren"
       }
     },
     "number": {
@@ -288,6 +291,16 @@
         "valid_from": {
           "name": "Gültig ab",
           "description": "Erster Monat der Periode als JJJJ-MM."
+        }
+      }
+    },
+    "export_calculation": {
+      "name": "Berechnung exportieren",
+      "description": "Schreibt die detaillierte Monatsberechnung (Eingaben, Quellen, Zwischenschritte, Ergebnisse) als CSV in den Konfigurationsordner.",
+      "fields": {
+        "file_name": {
+          "name": "Dateiname",
+          "description": "Relativer .csv-Dateiname im Konfigurationsordner."
         }
       }
     },

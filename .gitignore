@@ -6,3 +6,4 @@ __pycache__/
 venv/
 # never commit a real ledger
 energy_ledger.yaml
+energy_ledger_export*.csv

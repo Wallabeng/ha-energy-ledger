@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 from freezegun.api import FrozenDateTimeFactory
 import pytest
+import voluptuous as vol
 
 from homeassistant.components.recorder import Recorder
 from homeassistant.components.recorder.models import StatisticMeanType
@@ -245,6 +246,24 @@ async def test_sensors_form_actions_and_statistics(
     assert float(state("sensor", "investment_total").state) == -1000
     with pytest.raises(ServiceValidationError):
         await hass.services.async_call(DOMAIN, "remove_investment", {"label": "nope"}, True)
+
+    # Export of the detailed calculation (action with response + button)
+    response = await hass.services.async_call(
+        DOMAIN, "export_calculation", {}, blocking=True, return_response=True
+    )
+    export = config_dir / "energy_ledger_export.csv"
+    assert response["file"] == str(export)
+    assert response["months"] == 2
+    lines = export.read_text().splitlines()
+    assert lines[0].startswith("month,complete,bill_grid_eur")
+    assert lines[1].startswith("2024-01,True,20.0")
+    export.unlink()
+    await hass.services.async_call(
+        "button", "press", {"entity_id": _entity_id(hass, entry, "button", "export")}, True
+    )
+    assert export.exists()
+    with pytest.raises(vol.Invalid):
+        await hass.services.async_call(DOMAIN, "export_calculation", {"file_name": "../x.csv"}, True)
 
     # Delete a month
     await hass.services.async_call(DOMAIN, "delete_month", {"month": "2024-02"}, True)

@@ -46,6 +46,8 @@ from .ledger import (
     Summary,
     compute,
     dump_ledger,
+    export_csv,
+    export_rows,
     month_key,
     parse_ledger,
     parse_month,
@@ -95,6 +97,7 @@ class EnergyLedgerCoordinator(DataUpdateCoordinator[Summary]):
         self.ledger = Ledger()
         self._lock = asyncio.Lock()
         self._published: dict[str, set[str]] | None = None
+        self.energy: dict[str, MonthEnergy] = {}
 
     # ------------------------------------------------------------------
     # Ledger file
@@ -135,6 +138,7 @@ class EnergyLedgerCoordinator(DataUpdateCoordinator[Summary]):
         except Exception as err:  # noqa: BLE001 - recorder errors must not kill the ledger
             _LOGGER.warning("Could not read energy statistics: %s", err)
             energy = {}
+        self.energy = energy
         try:
             summary = compute(self.ledger, energy, today)
         except LedgerError as err:
@@ -176,6 +180,35 @@ class EnergyLedgerCoordinator(DataUpdateCoordinator[Summary]):
                 key = month_key(dt_util.as_local(dt_util.utc_from_timestamp(row["start"])).date())
                 setattr(result.setdefault(key, MonthEnergy()), role, float(change))
         return result
+
+    # ------------------------------------------------------------------
+    # Export
+    # ------------------------------------------------------------------
+
+    async def async_export(self, file_name: str) -> dict:
+        """Write the detailed calculation as CSV into the config folder."""
+        await self.async_refresh()
+        summary = self.data
+        rows = export_rows(self.ledger, self.energy, summary)
+        path = self.hass.config.path(file_name)
+        await self.hass.async_add_executor_job(write_utf8_file_atomic, path, export_csv(rows))
+        return {
+            "file": path,
+            "months": len(rows),
+            "investment_total_eur": round(summary.investment_total_eur, 2),
+            "benefit_total_eur": round(summary.benefit_total_eur, 2),
+            "open_amount_eur": round(summary.open_amount_eur, 2),
+            "missing_months": summary.missing,
+            "fixed_periods": {
+                part: [{"from": m, "eur": v} for m, v in periods]
+                for part, periods in summary.fixed_periods.items()
+            },
+            "sensors": {
+                "production": self.config_entry.options.get(CONF_PRODUCTION),
+                "grid_import": self.config_entry.options.get(CONF_GRID_IMPORT),
+                "grid_export": self.config_entry.options.get(CONF_GRID_EXPORT),
+            },
+        }
 
     # ------------------------------------------------------------------
     # External statistics

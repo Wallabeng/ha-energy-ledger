@@ -5,12 +5,19 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date
+from pathlib import PurePosixPath
 
 import voluptuous as vol
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant, ServiceCall, callback
+from homeassistant.core import (
+    HomeAssistant,
+    ServiceCall,
+    ServiceResponse,
+    SupportsResponse,
+    callback,
+)
 from homeassistant.exceptions import ConfigEntryNotReady, ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
@@ -19,14 +26,17 @@ from homeassistant.util import dt as dt_util
 from .const import (
     ATTR_AMOUNT,
     ATTR_DATE,
+    ATTR_FILE_NAME,
     ATTR_LABEL,
     ATTR_MONTH,
     ATTR_NOTE,
     ATTR_VALID_FROM,
+    DEFAULT_EXPORT_FILE,
     DOMAIN,
     FORM_FIELDS,
     SERVICE_ADD_INVESTMENT,
     SERVICE_DELETE_MONTH,
+    SERVICE_EXPORT,
     SERVICE_RELOAD,
     SERVICE_REMOVE_INVESTMENT,
     SERVICE_SET_MONTH,
@@ -116,6 +126,17 @@ ADD_INVESTMENT_SCHEMA = vol.Schema(
 )
 REMOVE_INVESTMENT_SCHEMA = vol.Schema({vol.Required(ATTR_LABEL): cv.string})
 SET_FIXED_SCHEMA = vol.Schema({vol.Required(ATTR_VALID_FROM): _month, vol.Required(ATTR_AMOUNT): _AMOUNT})
+
+
+def _export_file(value: object) -> str:
+    name = str(value).strip()
+    path = PurePosixPath(name)
+    if path.is_absolute() or ".." in path.parts or path.suffix != ".csv" or "\\" in name:
+        raise vol.Invalid("Use a relative .csv file name inside the configuration folder")
+    return name
+
+
+EXPORT_SCHEMA = vol.Schema({vol.Optional(ATTR_FILE_NAME, default=DEFAULT_EXPORT_FILE): _export_file})
 REMOVE_FIXED_SCHEMA = vol.Schema({vol.Required(ATTR_VALID_FROM): _month})
 
 
@@ -217,6 +238,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
         return set_fixed, remove_fixed
 
+    async def export_calculation(call: ServiceCall) -> ServiceResponse:
+        return await _coordinator(hass).async_export(call.data[ATTR_FILE_NAME])
+
     async def reload(call: ServiceCall) -> None:
         coordinator = _coordinator(hass)
         try:
@@ -243,6 +267,13 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         set_fixed, remove_fixed = fixed_handlers(part)
         hass.services.async_register(DOMAIN, f"set_{part}_fixed", set_fixed, schema=SET_FIXED_SCHEMA)
         hass.services.async_register(DOMAIN, f"remove_{part}_fixed", remove_fixed, schema=REMOVE_FIXED_SCHEMA)
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_EXPORT,
+        export_calculation,
+        schema=EXPORT_SCHEMA,
+        supports_response=SupportsResponse.OPTIONAL,
+    )
     hass.services.async_register(DOMAIN, SERVICE_RELOAD, reload)
     return True
 

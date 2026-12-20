@@ -21,6 +21,10 @@ SERVICE_DELETE_MONTH: Final = "delete_month"
 SERVICE_ADD_INVESTMENT: Final = "add_investment"
 SERVICE_REMOVE_INVESTMENT: Final = "remove_investment"
 SERVICE_RELOAD: Final = "reload"
+SERVICE_EXPORT: Final = "export_calculation"
+
+ATTR_FILE_NAME: Final = "file_name"
+DEFAULT_EXPORT_FILE: Final = "energy_ledger_export.csv"
 
 ATTR_MONTH: Final = "month"
 ATTR_NOTE: Final = "note"

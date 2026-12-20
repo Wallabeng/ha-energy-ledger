@@ -32,6 +32,9 @@ tests/             # test_ledger.py (pure), test_init.py (HA + recorder)
 - Ledger schema: `settings`, `grid_fixed` / `supplier_fixed` (periods `{from: YYYY-MM, eur}`,
   generic via `ledger.FIXED_PARTS`; actions `set_/remove_<part>_fixed` are registered per part),
   `investments`, `months`. Document schema changes in README.md and `LEDGER_HEADER` in ledger.py.
+- Every intermediate step of `compute()` is stored on `MonthResult` and exported by
+  `export_rows()` / `export_csv()` (`EXPORT_COLUMNS`); keep the export in sync when the
+  calculation changes.
 - Recorder API in use: `StatisticMetaData` with `mean_type` + `unit_class` (no `has_mean`).
 
 ## Commands

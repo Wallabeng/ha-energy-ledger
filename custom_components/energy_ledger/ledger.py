@@ -18,8 +18,10 @@ Terminology
 
 from __future__ import annotations
 
+import csv
 from dataclasses import dataclass, field
 from datetime import date
+import io
 import math
 import re
 from typing import Any
@@ -401,6 +403,18 @@ class MonthResult:
     feed_in_estimated: bool = False
     benefit_eur: float | None = None
     net_cost_eur: float | None = None
+    # --- calculation details (for the export) ---------------------------
+    production_source: str | None = None  # statistics | ledger
+    import_source: str | None = None  # statistics | ledger
+    export_source: str | None = None  # statistics | ledger | feed_in
+    fixed_eur: dict[str, float] = field(default_factory=dict)
+    fixed_source: dict[str, str] = field(default_factory=dict)  # bill | period | none
+    billed_kwh_source: str | None = None  # bill | metered
+    price_basis_eur: float | None = None
+    price_basis_kwh: float | None = None
+    price_basis_months: list[str] = field(default_factory=list)
+    feed_in_rate_eur_kwh: float | None = None
+    cumulative_benefit_eur: float | None = None
 
 
 @dataclass
@@ -460,12 +474,15 @@ def compute(
         metered = energy.get(key, MonthEnergy())
         res = MonthResult(month=key, complete=key < current_key)
 
-        res.production_kwh = _pick(metered.production_kwh, entry.energy.get("production_kwh"))
-        res.import_kwh = _pick(metered.import_kwh, entry.energy.get("import_kwh"))
-        res.export_kwh = _pick(metered.export_kwh, entry.energy.get("export_kwh"))
+        for name in ("production", "import", "export"):
+            stat, fallback = getattr(metered, f"{name}_kwh"), entry.energy.get(f"{name}_kwh")
+            setattr(res, f"{name}_kwh", _pick(stat, fallback))
+            source = "statistics" if stat is not None else "ledger" if fallback is not None else None
+            setattr(res, f"{name}_source", source)
         if res.export_kwh is None and entry.feed_in:
             billed_export = _sum(entry.feed_in, "oemag_kwh", "community_kwh")
-            res.export_kwh = billed_export if billed_export > 0 else None
+            if billed_export > 0:
+                res.export_kwh, res.export_source = billed_export, "feed_in"
         if res.production_kwh is not None and res.export_kwh is not None:
             res.self_consumption_kwh = max(res.production_kwh - res.export_kwh, 0.0)
             if res.import_kwh is not None:
@@ -475,29 +492,44 @@ def compute(
         bill = entry.bill
         if any(k in bill for k in ("grid_eur", "supplier_eur", "community_eur")):
             res.bill_eur = _sum(bill, "grid_eur", "supplier_eur", "community_eur")
-            fixed = sum(bill.get(f"{part}_fixed_eur", ledger.fixed_for(part, key)) for part in FIXED_PARTS)
-            res.bill_variable_eur = max(res.bill_eur - fixed, 0.0)
+            for part in FIXED_PARTS:
+                if f"{part}_fixed_eur" in bill:
+                    res.fixed_eur[part], res.fixed_source[part] = bill[f"{part}_fixed_eur"], "bill"
+                else:
+                    value = ledger.fixed_for(part, key)
+                    res.fixed_eur[part] = value
+                    res.fixed_source[part] = (
+                        "period" if any(p.valid_from <= key for p in ledger.fixed.get(part, [])) else "none"
+                    )
+            res.bill_variable_eur = max(res.bill_eur - sum(res.fixed_eur.values()), 0.0)
             billed_kwh = _sum(bill, "supplier_kwh", "community_kwh")
+            res.billed_kwh_source = "bill"
             if billed_kwh <= 0 and res.import_kwh:
                 billed_kwh = res.import_kwh
+                res.billed_kwh_source = "metered"
             res.billed_kwh = billed_kwh or None
             if billed_kwh > 0:
                 price_basis[key] = (res.bill_variable_eur, billed_kwh)
 
         window = month_range(month_key(add_months(parse_month(key), -11)), key)
         if key in price_basis and price_basis[key][1] >= min_import:
-            res.price_eur_kwh = price_basis[key][0] / price_basis[key][1]
+            basis_months = [key]
             res.price_source = PRICE_MONTH
         else:
-            basis = [price_basis[k] for k in window if k in price_basis]
-            if not basis and key not in price_basis:
+            basis_months = [k for k in window if k in price_basis]
+            if not basis_months and key not in price_basis:
                 # no bill yet: estimate from the 12 months before
                 prev = month_range(month_key(add_months(parse_month(key), -12)), key)
-                basis = [price_basis[k] for k in prev if k in price_basis]
-            kwh = sum(b[1] for b in basis)
-            if kwh > 0:
-                res.price_eur_kwh = sum(b[0] for b in basis) / kwh
-                res.price_source = PRICE_TRAILING if key in price_basis else PRICE_ESTIMATE
+                basis_months = [k for k in prev if k in price_basis]
+            res.price_source = PRICE_TRAILING if key in price_basis else PRICE_ESTIMATE
+        basis_eur = sum(price_basis[k][0] for k in basis_months)
+        basis_kwh = sum(price_basis[k][1] for k in basis_months)
+        if basis_kwh > 0:
+            res.price_eur_kwh = basis_eur / basis_kwh
+            res.price_basis_eur, res.price_basis_kwh = basis_eur, basis_kwh
+            res.price_basis_months = basis_months
+        else:
+            res.price_source = None
 
         # --- feed-in ------------------------------------------------------
         feed = entry.feed_in
@@ -511,7 +543,8 @@ def compute(
             basis = [feed_basis[k] for k in prev if k in feed_basis]
             kwh = sum(b[1] for b in basis)
             if kwh > 0:
-                res.feed_in_eur = res.export_kwh * sum(b[0] for b in basis) / kwh
+                res.feed_in_rate_eur_kwh = sum(b[0] for b in basis) / kwh
+                res.feed_in_eur = res.export_kwh * res.feed_in_rate_eur_kwh
                 res.feed_in_estimated = True
 
         if (
@@ -550,6 +583,7 @@ def compute(
     running = 0.0
     for res in complete:
         running += res.benefit_eur or 0.0
+        res.cumulative_benefit_eur = running
         cumulative.append((res.month, running))
     projection: list[tuple[str, float]] = []
     if cumulative and open_amount > 0 and avg and avg > 0 and break_even is not None:
@@ -596,3 +630,143 @@ def _cumulative_crossing(months: list[MonthResult], target: float):
         if total >= target:
             yield res
             return
+
+
+# --------------------------------------------------------------------------
+# Export of the detailed calculation
+# --------------------------------------------------------------------------
+
+EXPORT_COLUMNS: tuple[str, ...] = (
+    "month",
+    "complete",
+    "bill_grid_eur",
+    "bill_supplier_eur",
+    "bill_community_eur",
+    "bill_total_eur",
+    "grid_fixed_eur",
+    "grid_fixed_source",
+    "supplier_fixed_eur",
+    "supplier_fixed_source",
+    "bill_variable_eur",
+    "billed_supplier_kwh",
+    "billed_community_kwh",
+    "billed_kwh",
+    "billed_kwh_source",
+    "price_own_month_eur_kwh",
+    "price_eur_kwh",
+    "price_source",
+    "price_basis_eur",
+    "price_basis_kwh",
+    "price_basis_months",
+    "stat_production_kwh",
+    "ledger_production_kwh",
+    "production_kwh",
+    "production_source",
+    "stat_import_kwh",
+    "ledger_import_kwh",
+    "import_kwh",
+    "import_source",
+    "stat_export_kwh",
+    "ledger_export_kwh",
+    "feed_in_billed_kwh",
+    "export_kwh",
+    "export_source",
+    "self_consumption_kwh",
+    "consumption_kwh",
+    "feed_in_oemag_eur",
+    "feed_in_oemag_kwh",
+    "feed_in_community_eur",
+    "feed_in_community_kwh",
+    "feed_in_eur",
+    "feed_in_estimated",
+    "feed_in_rate_eur_kwh",
+    "benefit_self_consumption_eur",
+    "benefit_eur",
+    "cumulative_benefit_eur",
+    "net_cost_eur",
+    "note",
+)
+
+
+def export_rows(ledger: Ledger, energy: dict[str, MonthEnergy], summary: Summary) -> list[dict[str, Any]]:
+    """Return one row per month with all inputs, intermediate steps and results."""
+    rows: list[dict[str, Any]] = []
+    for res in summary.months:
+        entry = ledger.months.get(res.month, MonthEntry())
+        metered = energy.get(res.month, MonthEnergy())
+        bill, feed = entry.bill, entry.feed_in
+        own_price = None
+        if res.bill_variable_eur is not None and res.billed_kwh:
+            own_price = res.bill_variable_eur / res.billed_kwh
+        self_part = None
+        if res.self_consumption_kwh is not None and res.price_eur_kwh is not None:
+            self_part = res.self_consumption_kwh * res.price_eur_kwh
+        billed_feed_kwh = _sum(feed, "oemag_kwh", "community_kwh") if feed else None
+        rows.append(
+            {
+                "month": res.month,
+                "complete": res.complete,
+                "bill_grid_eur": bill.get("grid_eur"),
+                "bill_supplier_eur": bill.get("supplier_eur"),
+                "bill_community_eur": bill.get("community_eur"),
+                "bill_total_eur": res.bill_eur,
+                "grid_fixed_eur": res.fixed_eur.get("grid"),
+                "grid_fixed_source": res.fixed_source.get("grid"),
+                "supplier_fixed_eur": res.fixed_eur.get("supplier"),
+                "supplier_fixed_source": res.fixed_source.get("supplier"),
+                "bill_variable_eur": res.bill_variable_eur,
+                "billed_supplier_kwh": bill.get("supplier_kwh"),
+                "billed_community_kwh": bill.get("community_kwh"),
+                "billed_kwh": res.billed_kwh,
+                "billed_kwh_source": res.billed_kwh_source,
+                "price_own_month_eur_kwh": own_price,
+                "price_eur_kwh": res.price_eur_kwh,
+                "price_source": res.price_source,
+                "price_basis_eur": res.price_basis_eur,
+                "price_basis_kwh": res.price_basis_kwh,
+                "price_basis_months": " ".join(res.price_basis_months),
+                "stat_production_kwh": metered.production_kwh,
+                "ledger_production_kwh": entry.energy.get("production_kwh"),
+                "production_kwh": res.production_kwh,
+                "production_source": res.production_source,
+                "stat_import_kwh": metered.import_kwh,
+                "ledger_import_kwh": entry.energy.get("import_kwh"),
+                "import_kwh": res.import_kwh,
+                "import_source": res.import_source,
+                "stat_export_kwh": metered.export_kwh,
+                "ledger_export_kwh": entry.energy.get("export_kwh"),
+                "feed_in_billed_kwh": billed_feed_kwh,
+                "export_kwh": res.export_kwh,
+                "export_source": res.export_source,
+                "self_consumption_kwh": res.self_consumption_kwh,
+                "consumption_kwh": res.consumption_kwh,
+                "feed_in_oemag_eur": feed.get("oemag_eur"),
+                "feed_in_oemag_kwh": feed.get("oemag_kwh"),
+                "feed_in_community_eur": feed.get("community_eur"),
+                "feed_in_community_kwh": feed.get("community_kwh"),
+                "feed_in_eur": res.feed_in_eur,
+                "feed_in_estimated": res.feed_in_estimated,
+                "feed_in_rate_eur_kwh": res.feed_in_rate_eur_kwh,
+                "benefit_self_consumption_eur": self_part,
+                "benefit_eur": res.benefit_eur,
+                "cumulative_benefit_eur": res.cumulative_benefit_eur,
+                "net_cost_eur": res.net_cost_eur,
+                "note": entry.note,
+            }
+        )
+    return rows
+
+
+def export_csv(rows: list[dict[str, Any]]) -> str:
+    """Render export rows as CSV (comma separated, dot decimals)."""
+    buffer = io.StringIO()
+    writer = csv.DictWriter(buffer, fieldnames=EXPORT_COLUMNS, lineterminator="\n")
+    writer.writeheader()
+    for row in rows:
+        writer.writerow(
+            {
+                key: (round(value, 6) if isinstance(value, float) else "" if value is None else value)
+                for key, value in row.items()
+            }
+        )
+    return buffer.getvalue()

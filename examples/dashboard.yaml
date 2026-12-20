@@ -208,6 +208,15 @@ views:
         cards:
           - type: heading
             heading: Status
+          - type: button
+            entity: button.energy_ledger_export_calculation
+            name: Berechnung exportieren
+            icon: mdi:file-delimited
+            tap_action:
+              action: perform-action
+              perform_action: button.press
+              target:
+                entity_id: button.energy_ledger_export_calculation
           - type: markdown
             content: >-
               {% set missing = state_attr('sensor.energy_ledger_pv_benefit_total', 'missing_months') or [] %}

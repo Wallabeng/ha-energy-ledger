@@ -118,4 +118,10 @@ remove_supplier_fixed:
       example: "2025-04"
       selector:
         text:
+export_calculation:
+  fields:
+    file_name:
+      default: energy_ledger_export.csv
+      selector:
+        text:
 reload:

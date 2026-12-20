@@ -96,6 +96,9 @@
     "button": {
       "form_save": {
         "name": "Form: save bill"
+      },
+      "export": {
+        "name": "Export calculation"
       }
     },
     "number": {
@@ -288,6 +291,16 @@
         "valid_from": {
           "name": "Valid from",
           "description": "First month of the period as YYYY-MM."
+        }
+      }
+    },
+    "export_calculation": {
+      "name": "Export calculation",
+      "description": "Writes the detailed monthly calculation (inputs, sources, intermediate steps, results) as CSV into the configuration folder.",
+      "fields": {
+        "file_name": {
+          "name": "File name",
+          "description": "Relative .csv file name in the configuration folder."
         }
       }
     },

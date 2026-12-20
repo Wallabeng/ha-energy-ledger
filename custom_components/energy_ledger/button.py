@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 from homeassistant.components.button import ButtonEntity
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import EnergyLedgerConfigEntry, EnergyLedgerData, _apply
+from .const import DEFAULT_EXPORT_FILE
 from .entity import EnergyLedgerEntity
 from .ledger import Ledger, MonthEntry
 
@@ -16,8 +18,13 @@ async def async_setup_entry(
     entry: EnergyLedgerConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Set up the save button."""
-    async_add_entities([FormSaveButton(entry.runtime_data, entry.entry_id)])
+    """Set up the buttons."""
+    async_add_entities(
+        [
+            FormSaveButton(entry.runtime_data, entry.entry_id),
+            ExportButton(entry.runtime_data, entry.entry_id),
+        ]
+    )
 
 
 class FormSaveButton(EnergyLedgerEntity, ButtonEntity):
@@ -43,3 +50,18 @@ class FormSaveButton(EnergyLedgerEntity, ButtonEntity):
                 ledger.months.pop(month, None)
 
         await _apply(self.hass, mutate)
+
+
+class ExportButton(EnergyLedgerEntity, ButtonEntity):
+    """Writes the detailed calculation to energy_ledger_export.csv."""
+
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, data: EnergyLedgerData, entry_id: str) -> None:
+        """Initialise the button."""
+        super().__init__(entry_id, "export")
+        self._data = data
+
+    async def async_press(self) -> None:
+        """Export."""
+        await self._data.coordinator.async_export(DEFAULT_EXPORT_FILE)
