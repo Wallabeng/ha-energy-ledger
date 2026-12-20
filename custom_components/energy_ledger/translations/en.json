@@ -301,6 +301,10 @@
         "file_name": {
           "name": "File name",
           "description": "Relative .csv file name in the configuration folder."
+        },
+        "include_rows": {
+          "name": "Include rows",
+          "description": "Also return all monthly rows in the action response."
         }
       }
     },

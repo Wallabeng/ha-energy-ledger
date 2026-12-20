@@ -301,6 +301,10 @@
         "file_name": {
           "name": "Dateiname",
           "description": "Relativer .csv-Dateiname im Konfigurationsordner."
+        },
+        "include_rows": {
+          "name": "Zeilen zurückgeben",
+          "description": "Alle Monatszeilen zusätzlich in der Antwort der Aktion zurückgeben."
         }
       }
     },

@@ -27,6 +27,7 @@ from .const import (
     ATTR_AMOUNT,
     ATTR_DATE,
     ATTR_FILE_NAME,
+    ATTR_INCLUDE_ROWS,
     ATTR_LABEL,
     ATTR_MONTH,
     ATTR_NOTE,
@@ -136,7 +137,12 @@ def _export_file(value: object) -> str:
     return name
 
 
-EXPORT_SCHEMA = vol.Schema({vol.Optional(ATTR_FILE_NAME, default=DEFAULT_EXPORT_FILE): _export_file})
+EXPORT_SCHEMA = vol.Schema(
+    {
+        vol.Optional(ATTR_FILE_NAME, default=DEFAULT_EXPORT_FILE): _export_file,
+        vol.Optional(ATTR_INCLUDE_ROWS, default=False): cv.boolean,
+    }
+)
 REMOVE_FIXED_SCHEMA = vol.Schema({vol.Required(ATTR_VALID_FROM): _month})
 
 
@@ -239,7 +245,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         return set_fixed, remove_fixed
 
     async def export_calculation(call: ServiceCall) -> ServiceResponse:
-        return await _coordinator(hass).async_export(call.data[ATTR_FILE_NAME])
+        return await _coordinator(hass).async_export(
+            call.data[ATTR_FILE_NAME], include_rows=call.data[ATTR_INCLUDE_ROWS]
+        )
 
     async def reload(call: ServiceCall) -> None:
         coordinator = _coordinator(hass)

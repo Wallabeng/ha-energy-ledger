@@ -254,6 +254,12 @@ async def test_sensors_form_actions_and_statistics(
     export = config_dir / "energy_ledger_export.csv"
     assert response["file"] == str(export)
     assert response["months"] == 2
+    assert "rows" not in response
+    with_rows = await hass.services.async_call(
+        DOMAIN, "export_calculation", {"include_rows": True}, blocking=True, return_response=True
+    )
+    assert with_rows["rows"][0]["month"] == "2024-01"
+    assert with_rows["rows"][0]["benefit_eur"] == pytest.approx(88)
     lines = export.read_text().splitlines()
     assert lines[0].startswith("month,complete,bill_grid_eur")
     assert lines[1].startswith("2024-01,True,20.0")

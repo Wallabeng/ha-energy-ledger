@@ -24,6 +24,7 @@ SERVICE_RELOAD: Final = "reload"
 SERVICE_EXPORT: Final = "export_calculation"
 
 ATTR_FILE_NAME: Final = "file_name"
+ATTR_INCLUDE_ROWS: Final = "include_rows"
 DEFAULT_EXPORT_FILE: Final = "energy_ledger_export.csv"
 
 ATTR_MONTH: Final = "month"

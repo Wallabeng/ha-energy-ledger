@@ -185,14 +185,14 @@ class EnergyLedgerCoordinator(DataUpdateCoordinator[Summary]):
     # Export
     # ------------------------------------------------------------------
 
-    async def async_export(self, file_name: str) -> dict:
+    async def async_export(self, file_name: str, *, include_rows: bool = False) -> dict:
         """Write the detailed calculation as CSV into the config folder."""
         await self.async_refresh()
         summary = self.data
         rows = export_rows(self.ledger, self.energy, summary)
         path = self.hass.config.path(file_name)
         await self.hass.async_add_executor_job(write_utf8_file_atomic, path, export_csv(rows))
-        return {
+        result: dict = {
             "file": path,
             "months": len(rows),
             "investment_total_eur": round(summary.investment_total_eur, 2),
@@ -209,6 +209,11 @@ class EnergyLedgerCoordinator(DataUpdateCoordinator[Summary]):
                 "grid_export": self.config_entry.options.get(CONF_GRID_EXPORT),
             },
         }
+        if include_rows:
+            result["rows"] = [
+                {k: round(v, 6) if isinstance(v, float) else v for k, v in row.items()} for row in rows
+            ]
+        return result
 
     # ------------------------------------------------------------------
     # External statistics

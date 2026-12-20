@@ -134,7 +134,8 @@ stored values; pressing *save* replaces that month's bill and feed-in sections
 ## Checking the calculation (export)
 
 Press **Export calculation** (diagnostic button) or run `energy_ledger.export_calculation`
-(optional `file_name`, default `energy_ledger_export.csv`). The CSV in `/config`
+(optional `file_name`, default `energy_ledger_export.csv`; `include_rows: true` also
+returns all rows in the action response, e.g. for use over the REST API). The CSV in `/config`
 has one row per month with every input, its source and each intermediate step:
 
 * bill parts, fixed grid/supplier part applied and their source (`bill` / `period` / `none`),

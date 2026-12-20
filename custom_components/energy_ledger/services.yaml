@@ -124,4 +124,8 @@ export_calculation:
       default: energy_ledger_export.csv
       selector:
         text:
+    include_rows:
+      default: false
+      selector:
+        boolean:
 reload:
