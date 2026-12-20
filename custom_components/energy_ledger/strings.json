@@ -78,6 +78,9 @@
       "grid_fixed_current": {
         "name": "Fixed grid part (current)"
       },
+      "supplier_fixed_current": {
+        "name": "Fixed supplier part (current)"
+      },
       "self_sufficiency": {
         "name": "Self-sufficiency (12 months)"
       },
@@ -100,10 +103,13 @@
         "name": "Bill: grid"
       },
       "form_bill_grid_fixed_eur": {
-        "name": "Bill: grid fixed part"
+        "name": "Bill: grid fixed part (only if different)"
       },
       "form_bill_supplier_eur": {
         "name": "Bill: supplier energy"
+      },
+      "form_bill_supplier_fixed_eur": {
+        "name": "Bill: supplier fixed part (only if different)"
       },
       "form_bill_community_eur": {
         "name": "Bill: energy community"
@@ -142,12 +148,16 @@
           "description": "Grid operator amount (EUR)."
         },
         "grid_fixed_eur": {
-          "name": "Grid fixed part",
-          "description": "Fixed, consumption-independent part of the grid amount (EUR)."
+          "name": "Grid fixed part (only if different)",
+          "description": "Only if this bill's fixed grid part differs from the period value (set_grid_fixed). EUR."
         },
         "supplier_eur": {
           "name": "Supplier energy",
           "description": "Energy supplier amount (EUR)."
+        },
+        "supplier_fixed_eur": {
+          "name": "Supplier fixed part (only if different)",
+          "description": "Only if this bill's fixed supplier part differs from the period value (set_supplier_fixed). EUR."
         },
         "community_eur": {
           "name": "Energy community",
@@ -247,8 +257,32 @@
         }
       }
     },
+    "set_supplier_fixed": {
+      "name": "Set fixed supplier part",
+      "description": "Sets the fixed, consumption-independent supplier part (EUR/month) valid from a month on, until the next period.",
+      "fields": {
+        "valid_from": {
+          "name": "Valid from",
+          "description": "First month as YYYY-MM."
+        },
+        "amount": {
+          "name": "Amount",
+          "description": "Fixed supplier part per month (EUR)."
+        }
+      }
+    },
     "remove_grid_fixed": {
       "name": "Remove fixed grid part",
+      "description": "Removes the period starting in the given month.",
+      "fields": {
+        "valid_from": {
+          "name": "Valid from",
+          "description": "First month of the period as YYYY-MM."
+        }
+      }
+    },
+    "remove_supplier_fixed": {
+      "name": "Remove fixed supplier part",
       "description": "Removes the period starting in the given month.",
       "fields": {
         "valid_from": {
@@ -272,8 +306,8 @@
     "month_not_found": {
       "message": "Month {month} is not in the ledger."
     },
-    "grid_fixed_not_found": {
-      "message": "No fixed grid part starts in {month}."
+    "fixed_not_found": {
+      "message": "No fixed-part period starts in {month}."
     },
     "investment_not_found": {
       "message": "No investment with label {label}."

@@ -7,6 +7,9 @@ grid_fixed:                        # fixed grid fees per month, valid from a mon
   eur: 9.5
 - from: 2025-01
   eur: 10.8
+supplier_fixed:                    # supplier base fee per month, valid from a month on
+- from: 2024-01
+  eur: 3.9
 investments:
 - date: '2024-04-15'
   label: PV system

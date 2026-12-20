@@ -78,6 +78,9 @@
       "grid_fixed_current": {
         "name": "Netz Fixanteil (aktuell)"
       },
+      "supplier_fixed_current": {
+        "name": "Lieferant Fixanteil (aktuell)"
+      },
       "self_sufficiency": {
         "name": "Autarkie (12 Monate)"
       },
@@ -100,10 +103,13 @@
         "name": "Rechnung: Netz"
       },
       "form_bill_grid_fixed_eur": {
-        "name": "Rechnung: Netz Fixanteil"
+        "name": "Rechnung: Netz Fixanteil (nur falls abweichend)"
       },
       "form_bill_supplier_eur": {
         "name": "Rechnung: Energie (Lieferant)"
+      },
+      "form_bill_supplier_fixed_eur": {
+        "name": "Rechnung: Lieferant Fixanteil (nur falls abweichend)"
       },
       "form_bill_community_eur": {
         "name": "Rechnung: Energiegemeinschaft"
@@ -142,12 +148,16 @@
           "description": "Betrag Netzbetreiber (EUR)."
         },
         "grid_fixed_eur": {
-          "name": "Netz Fixanteil",
-          "description": "Verbrauchsunabhängiger Anteil des Netzbetrags (EUR)."
+          "name": "Netz Fixanteil (nur falls abweichend)",
+          "description": "Nur falls der Fixanteil dieser Rechnung vom Periodenwert (set_grid_fixed) abweicht. EUR."
         },
         "supplier_eur": {
           "name": "Energie (Lieferant)",
           "description": "Betrag Energielieferant (EUR)."
+        },
+        "supplier_fixed_eur": {
+          "name": "Lieferant Fixanteil (nur falls abweichend)",
+          "description": "Nur falls der Fixanteil dieser Rechnung vom Periodenwert (set_supplier_fixed) abweicht. EUR."
         },
         "community_eur": {
           "name": "Energiegemeinschaft",
@@ -247,8 +257,32 @@
         }
       }
     },
+    "set_supplier_fixed": {
+      "name": "Lieferanten-Fixanteil setzen",
+      "description": "Setzt den verbrauchsunabhängigen Lieferanten-Fixanteil (EUR/Monat), gültig ab einem Monat bis zur nächsten Periode.",
+      "fields": {
+        "valid_from": {
+          "name": "Gültig ab",
+          "description": "Erster Monat als JJJJ-MM."
+        },
+        "amount": {
+          "name": "Betrag",
+          "description": "Lieferanten-Fixanteil pro Monat (EUR)."
+        }
+      }
+    },
     "remove_grid_fixed": {
       "name": "Netz-Fixanteil entfernen",
+      "description": "Entfernt die Periode, die im angegebenen Monat beginnt.",
+      "fields": {
+        "valid_from": {
+          "name": "Gültig ab",
+          "description": "Erster Monat der Periode als JJJJ-MM."
+        }
+      }
+    },
+    "remove_supplier_fixed": {
+      "name": "Lieferanten-Fixanteil entfernen",
       "description": "Entfernt die Periode, die im angegebenen Monat beginnt.",
       "fields": {
         "valid_from": {
@@ -272,8 +306,8 @@
     "month_not_found": {
       "message": "Monat {month} ist nicht im Ledger."
     },
-    "grid_fixed_not_found": {
-      "message": "Keine Netz-Fixanteil-Periode beginnt in {month}."
+    "fixed_not_found": {
+      "message": "Keine Fixanteil-Periode beginnt in {month}."
     },
     "investment_not_found": {
       "message": "Keine Investition mit Bezeichnung {label}."

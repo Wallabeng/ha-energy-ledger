@@ -45,7 +45,8 @@ def test_month_helpers() -> None:
 
 def test_parse_and_roundtrip() -> None:
     ledger = parse_ledger(SAMPLE)
-    assert ledger.grid_fixed_for("2024-01") == 5
+    assert ledger.fixed_for("grid", "2024-01") == 5
+    assert ledger.fixed_for("supplier", "2024-01") == 0
     assert ledger.setting("min_import_kwh_for_price") == 50
     assert ledger.investments[0] == Investment(date(2024, 1, 15), "PV", -1000)
     assert ledger.months["2024-01"].bill["grid_fixed_eur"] == 10
@@ -73,6 +74,8 @@ def test_empty_text_is_empty_ledger() -> None:
         "grid_fixed: [{from: 2024-01, eur: -1}]",
         "grid_fixed: [{from: 2024-01, eur: 1}, {from: 2024-01, eur: 2}]",
         "grid_fixed: {from: 2024-01, eur: 1}",
+        "supplier_fixed: [{from: 2024-01, eur: -2}]",
+        "months: {'2024-01': {bill: {supplier_fixed: 1}}}",
         "version: 2",
         "- a list",
         "months: {'2024-01': [1]}",
@@ -126,19 +129,45 @@ def test_grid_fixed_periods() -> None:
             "2024-04": MonthEntry(bill={**bill, "grid_fixed_eur": 0}),
         }
     )
-    ledger.set_grid_fixed("2024-03", 15)
-    ledger.set_grid_fixed("2024-02", 5)
-    ledger.set_grid_fixed("2024-03", 10)  # replaces the existing period
-    assert [(p.valid_from, p.eur) for p in ledger.grid_fixed] == [("2024-02", 5), ("2024-03", 10)]
-    assert ledger.grid_fixed_for("2023-12") == 0
-    assert ledger.grid_fixed_for("2025-01") == 10
+    ledger.set_fixed("grid", "2024-03", 15)
+    ledger.set_fixed("grid", "2024-02", 5)
+    ledger.set_fixed("grid", "2024-03", 10)  # replaces the existing period
+    assert [(p.valid_from, p.eur) for p in ledger.fixed["grid"]] == [("2024-02", 5), ("2024-03", 10)]
+    assert ledger.fixed_for("grid", "2023-12") == 0
+    assert ledger.fixed_for("grid", "2025-01") == 10
     summary = compute(ledger, {}, date(2024, 5, 1))
     prices = [round(r.price_eur_kwh, 2) for r in summary.months[:4]]
     # Jan: no period yet; Feb: 5; Mar: 10; Apr: bill override 0
     assert prices == [0.25, 0.20, 0.15, 0.25]
-    assert summary.grid_fixed_current_eur == 10
-    assert summary.grid_fixed_periods == [("2024-02", 5), ("2024-03", 10)]
+    assert summary.fixed_current_eur == {"grid": 10, "supplier": 0}
+    assert summary.fixed_periods["grid"] == [("2024-02", 5), ("2024-03", 10)]
     assert parse_ledger(dump_ledger(ledger)) == ledger
+    assert ledger.remove_fixed("grid", "2024-02")
+    assert not ledger.remove_fixed("grid", "2024-02")
+    with pytest.raises(LedgerError):
+        ledger.set_fixed("community", "2024-01", 1)
+
+
+def test_supplier_fixed_behaves_like_grid_fixed() -> None:
+    bill = {"grid_eur": 10, "supplier_eur": 20, "supplier_kwh": 100}
+    ledger = Ledger(
+        months={
+            "2024-01": MonthEntry(bill=dict(bill)),
+            "2024-02": MonthEntry(bill=dict(bill)),
+            "2024-03": MonthEntry(bill={**bill, "supplier_fixed_eur": 1}),
+        }
+    )
+    ledger.set_fixed("grid", "2024-01", 4)
+    ledger.set_fixed("supplier", "2024-02", 6)
+    summary = compute(ledger, {}, date(2024, 4, 1))
+    jan, feb, mar = summary.months[:3]
+    assert jan.bill_variable_eur == pytest.approx(30 - 4)
+    assert feb.bill_variable_eur == pytest.approx(30 - 4 - 6)
+    assert mar.bill_variable_eur == pytest.approx(30 - 4 - 1)  # bill override
+    assert summary.fixed_current_eur == {"grid": 4, "supplier": 6}
+    again = parse_ledger(dump_ledger(ledger))
+    assert again == ledger
+    assert "supplier_fixed:" in dump_ledger(ledger)
 
 
 def test_statistics_override_ledger_energy() -> None:

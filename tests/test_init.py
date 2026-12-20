@@ -219,6 +219,12 @@ async def test_sensors_form_actions_and_statistics(
     assert stored.months["2024-02"].bill == {"grid_eur": 40.0, "supplier_eur": 12}
     assert stored.months["2024-02"].note == "test"
 
+    # Fixed supplier part behaves the same
+    await hass.services.async_call(DOMAIN, "set_supplier_fixed", {"valid_from": "2024-02", "amount": 3}, True)
+    assert float(state("sensor", "supplier_fixed_current").state) == 3
+    await hass.services.async_call(DOMAIN, "remove_supplier_fixed", {"valid_from": "2024-02"}, True)
+    assert float(state("sensor", "supplier_fixed_current").state) == 0
+
     # Fixed grid part over time
     await hass.services.async_call(DOMAIN, "set_grid_fixed", {"valid_from": "2023-06", "amount": 5}, True)
     assert float(state("sensor", "grid_fixed_current").state) == 5

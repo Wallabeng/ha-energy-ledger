@@ -20,7 +20,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from . import EnergyLedgerConfigEntry
 from .coordinator import EnergyLedgerCoordinator
 from .entity import EnergyLedgerEntity
-from .ledger import MonthResult, Summary
+from .ledger import FIXED_PARTS, MonthResult, Summary
 
 EUR = "EUR"
 
@@ -131,13 +131,18 @@ SENSORS: tuple[LedgerSensorDescription, ...] = (
         device_class=SensorDeviceClass.DATE,
         value_fn=lambda s: s.break_even,
     ),
-    LedgerSensorDescription(
-        key="grid_fixed_current",
-        device_class=SensorDeviceClass.MONETARY,
-        native_unit_of_measurement=EUR,
-        suggested_display_precision=2,
-        value_fn=lambda s: s.grid_fixed_current_eur,
-        attrs_fn=lambda s: {"periods": [{"from": m, "eur": v} for m, v in s.grid_fixed_periods]},
+    *(
+        LedgerSensorDescription(
+            key=f"{part}_fixed_current",
+            device_class=SensorDeviceClass.MONETARY,
+            native_unit_of_measurement=EUR,
+            suggested_display_precision=2,
+            value_fn=lambda s, part=part: s.fixed_current_eur.get(part),
+            attrs_fn=lambda s, part=part: {
+                "periods": [{"from": m, "eur": v} for m, v in s.fixed_periods.get(part, [])]
+            },
+        )
+        for part in FIXED_PARTS
     ),
     LedgerSensorDescription(
         key="self_sufficiency",

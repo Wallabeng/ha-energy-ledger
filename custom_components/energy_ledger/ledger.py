@@ -32,6 +32,7 @@ BILL_FIELDS: tuple[str, ...] = (
     "grid_eur",
     "grid_fixed_eur",
     "supplier_eur",
+    "supplier_fixed_eur",
     "community_eur",
     "supplier_kwh",
     "community_kwh",
@@ -49,6 +50,11 @@ DEFAULT_SETTINGS: dict[str, float] = {
     # because fixed fees make the per-kWh price meaningless for tiny volumes.
     "min_import_kwh_for_price": 50.0,
 }
+
+# Fixed (consumption-independent) parts of the bill that PV self-consumption does
+# not avoid. Each is kept as periods in the ledger key ``<part>_fixed`` and can be
+# overridden per bill by ``<part>_fixed_eur``.
+FIXED_PARTS: tuple[str, ...] = ("grid", "supplier")
 
 _MONTH_RE = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
 
@@ -125,11 +131,15 @@ class MonthEntry:
 
 
 @dataclass
-class GridFixed:
-    """Fixed (consumption-independent) grid part in EUR/month, valid from a month on."""
+class FixedPeriod:
+    """A fixed part in EUR/month, valid from a month on until the next period."""
 
     valid_from: str
     eur: float
+
+
+def _empty_fixed() -> dict[str, list[FixedPeriod]]:
+    return {part: [] for part in FIXED_PARTS}
 
 
 @dataclass
@@ -137,7 +147,7 @@ class Ledger:
     """The complete ledger."""
 
     settings: dict[str, float] = field(default_factory=lambda: dict(DEFAULT_SETTINGS))
-    grid_fixed: list[GridFixed] = field(default_factory=list)
+    fixed: dict[str, list[FixedPeriod]] = field(default_factory=_empty_fixed)
     investments: list[Investment] = field(default_factory=list)
     months: dict[str, MonthEntry] = field(default_factory=dict)
 
@@ -145,20 +155,29 @@ class Ledger:
         """Return a setting, falling back to its default."""
         return float(self.settings.get(key, DEFAULT_SETTINGS[key]))
 
-    def grid_fixed_for(self, month: str) -> float:
-        """Return the fixed grid part valid in ``month`` (0 before the first period)."""
+    def fixed_for(self, part: str, month: str) -> float:
+        """Return the fixed ``part`` valid in ``month`` (0 before the first period)."""
         value = 0.0
-        for period in sorted(self.grid_fixed, key=lambda p: p.valid_from):
+        for period in sorted(self.fixed.get(part, []), key=lambda p: p.valid_from):
             if period.valid_from <= month:
                 value = period.eur
         return value
 
-    def set_grid_fixed(self, valid_from: str, eur: float) -> None:
-        """Add or replace the period starting at ``valid_from``."""
+    def set_fixed(self, part: str, valid_from: str, eur: float) -> None:
+        """Add or replace the period of ``part`` starting at ``valid_from``."""
+        if part not in FIXED_PARTS:
+            raise LedgerError(f"Unknown fixed part '{part}'")
         parse_month(valid_from)
-        self.grid_fixed = [p for p in self.grid_fixed if p.valid_from != valid_from]
-        self.grid_fixed.append(GridFixed(valid_from, eur))
-        self.grid_fixed.sort(key=lambda p: p.valid_from)
+        periods = [p for p in self.fixed.get(part, []) if p.valid_from != valid_from]
+        periods.append(FixedPeriod(valid_from, eur))
+        self.fixed[part] = sorted(periods, key=lambda p: p.valid_from)
+
+    def remove_fixed(self, part: str, valid_from: str) -> bool:
+        """Remove the period of ``part`` starting at ``valid_from``; False if none."""
+        periods = self.fixed.get(part, [])
+        remaining = [p for p in periods if p.valid_from != valid_from]
+        self.fixed[part] = remaining
+        return len(remaining) != len(periods)
 
 
 # --------------------------------------------------------------------------
@@ -170,13 +189,14 @@ LEDGER_HEADER = """\
 # You may edit this file by hand; call the energy_ledger.reload action afterwards.
 # Comments are not preserved when Home Assistant writes the file.
 #
-# months.<YYYY-MM>.bill:     grid_eur, grid_fixed_eur, supplier_eur, community_eur,
-#                            supplier_kwh, community_kwh
+# months.<YYYY-MM>.bill:     grid_eur, grid_fixed_eur, supplier_eur, supplier_fixed_eur,
+#                            community_eur, supplier_kwh, community_kwh
+#                            (*_fixed_eur only if different from the period value)
 # months.<YYYY-MM>.feed_in:  oemag_eur, oemag_kwh, community_eur, community_kwh
 # months.<YYYY-MM>.energy:   production_kwh, import_kwh, export_kwh
 #                            (fallback only - Home Assistant statistics win)
-# grid_fixed:  fixed grid part (EUR/month) valid from a month on; a bill's own
-#              grid_fixed_eur overrides it for that month
+# grid_fixed / supplier_fixed: fixed part (EUR/month) valid from a month on;
+#              a bill's own grid_fixed_eur / supplier_fixed_eur overrides it
 # investments: negative amount = expense, positive amount = subsidy
 """
 
@@ -256,20 +276,22 @@ def parse_ledger(text: str) -> Ledger:
             )
         )
 
-    grid_fixed: list[GridFixed] = []
-    raw_fixed = raw.get("grid_fixed") or []
-    if not isinstance(raw_fixed, list):
-        raise LedgerError("grid_fixed: expected a list")
-    for index, item in enumerate(raw_fixed):
-        where = f"grid_fixed[{index}]"
-        if not isinstance(item, dict) or set(item) != {"from", "eur"}:
-            raise LedgerError(f"{where}: expected 'from' and 'eur'")
-        valid_from = str(item["from"])
-        parse_month(valid_from)
-        if any(p.valid_from == valid_from for p in grid_fixed):
-            raise LedgerError(f"{where}: duplicate period starting {valid_from}")
-        grid_fixed.append(GridFixed(valid_from, _number(item["eur"], f"{where}.eur")))
-    grid_fixed.sort(key=lambda p: p.valid_from)
+    fixed = _empty_fixed()
+    for part in FIXED_PARTS:
+        name = f"{part}_fixed"
+        raw_fixed = raw.get(name) or []
+        if not isinstance(raw_fixed, list):
+            raise LedgerError(f"{name}: expected a list")
+        for index, item in enumerate(raw_fixed):
+            where = f"{name}[{index}]"
+            if not isinstance(item, dict) or set(item) != {"from", "eur"}:
+                raise LedgerError(f"{where}: expected 'from' and 'eur'")
+            valid_from = str(item["from"])
+            parse_month(valid_from)
+            if any(p.valid_from == valid_from for p in fixed[part]):
+                raise LedgerError(f"{where}: duplicate period starting {valid_from}")
+            fixed[part].append(FixedPeriod(valid_from, _number(item["eur"], f"{where}.eur")))
+        fixed[part].sort(key=lambda p: p.valid_from)
 
     months: dict[str, MonthEntry] = {}
     raw_months = raw.get("months") or {}
@@ -298,7 +320,7 @@ def parse_ledger(text: str) -> Ledger:
 
     return Ledger(
         settings=settings,
-        grid_fixed=grid_fixed,
+        fixed=fixed,
         investments=investments,
         months=dict(sorted(months.items())),
     )
@@ -328,10 +350,13 @@ def dump_ledger(ledger: Ledger) -> str:
     data = {
         "version": LEDGER_VERSION,
         "settings": {key: ledger.setting(key) for key in DEFAULT_SETTINGS},
-        "grid_fixed": [
-            {"from": p.valid_from, "eur": round(p.eur, 2)}
-            for p in sorted(ledger.grid_fixed, key=lambda p: p.valid_from)
-        ],
+        **{
+            f"{part}_fixed": [
+                {"from": p.valid_from, "eur": round(p.eur, 2)}
+                for p in sorted(ledger.fixed.get(part, []), key=lambda p: p.valid_from)
+            ]
+            for part in FIXED_PARTS
+        },
         "investments": [
             {"date": inv.date.isoformat(), "label": inv.label, "amount": round(inv.amount, 2)}
             for inv in sorted(ledger.investments, key=lambda inv: inv.date)
@@ -398,8 +423,9 @@ class Summary:
     # from the last complete month until break-even (empty if not applicable).
     cumulative: list[tuple[str, float]] = field(default_factory=list)
     projection: list[tuple[str, float]] = field(default_factory=list)
-    grid_fixed_current_eur: float = 0.0
-    grid_fixed_periods: list[tuple[str, float]] = field(default_factory=list)
+    # per fixed part: value valid this month, and all periods
+    fixed_current_eur: dict[str, float] = field(default_factory=dict)
+    fixed_periods: dict[str, list[tuple[str, float]]] = field(default_factory=dict)
 
 
 def _sum(values: dict[str, float], *keys: str) -> float:
@@ -449,7 +475,7 @@ def compute(
         bill = entry.bill
         if any(k in bill for k in ("grid_eur", "supplier_eur", "community_eur")):
             res.bill_eur = _sum(bill, "grid_eur", "supplier_eur", "community_eur")
-            fixed = bill.get("grid_fixed_eur", ledger.grid_fixed_for(key))
+            fixed = sum(bill.get(f"{part}_fixed_eur", ledger.fixed_for(part, key)) for part in FIXED_PARTS)
             res.bill_variable_eur = max(res.bill_eur - fixed, 0.0)
             billed_kwh = _sum(bill, "supplier_kwh", "community_kwh")
             if billed_kwh <= 0 and res.import_kwh:
@@ -556,8 +582,10 @@ def compute(
         missing=missing,
         cumulative=cumulative,
         projection=projection,
-        grid_fixed_current_eur=ledger.grid_fixed_for(current_key),
-        grid_fixed_periods=[(p.valid_from, p.eur) for p in ledger.grid_fixed],
+        fixed_current_eur={part: ledger.fixed_for(part, current_key) for part in FIXED_PARTS},
+        fixed_periods={
+            part: [(p.valid_from, p.eur) for p in ledger.fixed.get(part, [])] for part in FIXED_PARTS
+        },
     )
 
 

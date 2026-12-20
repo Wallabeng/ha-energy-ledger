@@ -21,8 +21,6 @@ SERVICE_DELETE_MONTH: Final = "delete_month"
 SERVICE_ADD_INVESTMENT: Final = "add_investment"
 SERVICE_REMOVE_INVESTMENT: Final = "remove_investment"
 SERVICE_RELOAD: Final = "reload"
-SERVICE_SET_GRID_FIXED: Final = "set_grid_fixed"
-SERVICE_REMOVE_GRID_FIXED: Final = "remove_grid_fixed"
 
 ATTR_MONTH: Final = "month"
 ATTR_NOTE: Final = "note"
@@ -36,6 +34,7 @@ FORM_FIELDS: Final[tuple[tuple[str, str, str], ...]] = (
     ("bill", "grid_eur", "EUR"),
     ("bill", "grid_fixed_eur", "EUR"),
     ("bill", "supplier_eur", "EUR"),
+    ("bill", "supplier_fixed_eur", "EUR"),
     ("bill", "community_eur", "EUR"),
     ("bill", "supplier_kwh", "kWh"),
     ("bill", "community_kwh", "kWh"),

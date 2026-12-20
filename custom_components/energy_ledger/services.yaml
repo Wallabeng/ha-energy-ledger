@@ -15,6 +15,7 @@ set_month:
           unit_of_measurement: EUR
     grid_fixed_eur: *eur
     supplier_eur: *eur
+    supplier_fixed_eur: *eur
     community_eur: *eur
     supplier_kwh: &kwh
       selector:
@@ -87,6 +88,30 @@ set_grid_fixed:
           mode: box
           unit_of_measurement: EUR
 remove_grid_fixed:
+  fields:
+    valid_from:
+      required: true
+      example: "2025-04"
+      selector:
+        text:
+set_supplier_fixed:
+  fields:
+    valid_from:
+      required: true
+      example: "2025-04"
+      selector:
+        text:
+    amount:
+      required: true
+      example: 3.5
+      selector:
+        number:
+          min: 0
+          max: 10000
+          step: 0.01
+          mode: box
+          unit_of_measurement: EUR
+remove_supplier_fixed:
   fields:
     valid_from:
       required: true

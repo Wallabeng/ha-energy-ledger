@@ -109,6 +109,8 @@ views:
                 name: Ø Nutzen / Monat
               - entity: sensor.energy_ledger_fixed_grid_part_current
                 name: Netz-Fixanteil aktuell
+              - entity: sensor.energy_ledger_fixed_supplier_part_current
+                name: Lieferant-Fixanteil aktuell
       - type: grid
         column_span: 2
         cards:
@@ -160,6 +162,8 @@ views:
             content: >-
               Monat wählen – gespeicherte Werte werden geladen. Werte eintragen und
               **Rechnung speichern** drücken. Leere Felder werden nicht gespeichert.
+              Die Fixanteil-Felder **leer lassen**, außer die Rechnung weicht vom
+              hinterlegten Fixanteil ab (z. B. Tarifwechsel im Monat).
           - type: entities
             show_header_toggle: false
             entities:
@@ -169,10 +173,12 @@ views:
                 label: Rechnung
               - entity: number.energy_ledger_bill_grid
                 name: Netz €
-              - entity: number.energy_ledger_bill_grid_fixed_part
-                name: davon Fixanteil €
+              - entity: number.energy_ledger_bill_grid_fixed_part_only_if_different
+                name: Netz Fixanteil € (nur falls abweichend)
               - entity: number.energy_ledger_bill_supplier_energy
                 name: Energie (Lieferant) €
+              - entity: number.energy_ledger_bill_supplier_fixed_part_only_if_different
+                name: Lieferant Fixanteil € (nur falls abweichend)
               - entity: number.energy_ledger_bill_energy_community
                 name: Energiegemeinschaft €
               - entity: number.energy_ledger_bill_supplier_kwh
@@ -209,12 +215,15 @@ views:
               {% else %}✅ Alle abgeschlossenen Monate vollständig.{% endif %}
 
 
-              **Netz-Fixanteil aktuell:** {{ states('sensor.energy_ledger_fixed_grid_part_current') }} €/Monat
-              {%- for p in state_attr('sensor.energy_ledger_fixed_grid_part_current', 'periods') or [] %}
-              · ab {{ p.from }}: {{ p.eur }} €{% endfor %}
+              {% for name, e in [('Netz', 'sensor.energy_ledger_fixed_grid_part_current'),
+                                 ('Lieferant', 'sensor.energy_ledger_fixed_supplier_part_current')] %}
+              **{{ name }}-Fixanteil aktuell:** {{ states(e) }} €/Monat
+              {%- for p in state_attr(e, 'periods') or [] %} · ab {{ p.from }}: {{ p.eur }} €{% endfor %}
 
+              {% endfor %}
 
-              Netz-Fixanteil ändern: `energy_ledger.set_grid_fixed` (gültig ab Monat).
+              Fixanteile ändern: `energy_ledger.set_grid_fixed` / `energy_ledger.set_supplier_fixed`
+              (gültig ab Monat bis zur nächsten Periode).
               Investitionen ändern: *Entwicklerwerkzeuge → Aktionen →*
               `energy_ledger.add_investment` / `energy_ledger.remove_investment`.
               Ledger-Datei manuell bearbeitet? `energy_ledger.reload` ausführen.

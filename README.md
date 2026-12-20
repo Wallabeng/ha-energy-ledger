@@ -46,7 +46,8 @@ For every month:
 
 ```
 bill            = grid_eur + supplier_eur + community_eur
-variable part   = bill − fixed grid part         (bill's grid_fixed_eur, else the grid_fixed period)
+variable part   = bill − fixed grid part − fixed supplier part
+                  (each: the bill's own *_fixed_eur if given, else the period value)
 paid price      = variable part / (supplier_kwh + community_kwh)
 self-consumed   = production − export            (from statistics; ledger "energy" as fallback)
 feed-in         = feed_in.oemag_eur + feed_in.community_eur
@@ -54,10 +55,13 @@ benefit         = self-consumed × paid price + feed-in
 net cost        = feed-in − bill
 ```
 
-* Fixed grid fees are excluded from the price because PV self-consumption does
-  not avoid them. They change over time, so they are kept as **periods**
-  (`grid_fixed`, each valid from a month until the next period); a bill's own
-  `grid_fixed_eur` overrides the period for that month.
+* Fixed fees of the grid operator and of the supplier (base fee, meter fee, …)
+  are excluded from the price because PV self-consumption does not avoid them.
+  They change over time, so they are kept as **periods** (`grid_fixed`,
+  `supplier_fixed`, each valid from a month until the next period).
+  A bill's own `grid_fixed_eur` / `supplier_fixed_eur` overrides the period for
+  that month only — leave these empty unless a bill is an exception (tariff change
+  within the month, correction bill, one-off fixed charge).
 * Months with less billed import than `min_import_kwh_for_price` (default 50 kWh)
   use the **trailing 12-month** weighted price, because the per-kWh price of tiny
   volumes is meaningless.
@@ -78,6 +82,8 @@ settings:
 grid_fixed:                     # fixed grid part per month, valid from a month on
 - {from: 2024-01, eur: 9.5}
 - {from: 2025-01, eur: 10.8}
+supplier_fixed:                 # supplier base fee per month, valid from a month on
+- {from: 2024-01, eur: 3.9}
 investments:
 - {date: '2024-04-15', label: PV system, amount: -11000.0}   # negative = expense
 - {date: '2024-06-30', label: Subsidy, amount: 2000.0}       # positive = subsidy
@@ -108,8 +114,8 @@ stored values; pressing *save* replaces that month's bill and feed-in sections
 | `energy_ledger.delete_month` | remove a month |
 | `energy_ledger.add_investment` | add an investment (negative) or subsidy (positive) |
 | `energy_ledger.remove_investment` | remove investments by label |
-| `energy_ledger.set_grid_fixed` | set the fixed grid part (EUR/month) valid from a month on (`valid_from`, `amount`); replaces a period with the same start |
-| `energy_ledger.remove_grid_fixed` | remove the period starting in `valid_from` |
+| `energy_ledger.set_grid_fixed` / `set_supplier_fixed` | set the fixed grid / supplier part (EUR/month) valid from a month on (`valid_from`, `amount`); replaces a period with the same start |
+| `energy_ledger.remove_grid_fixed` / `remove_supplier_fixed` | remove the period starting in `valid_from` |
 | `energy_ledger.reload` | re-read the file after manual edits |
 
 ## Entities
@@ -121,7 +127,7 @@ stored values; pressing *save* replaces that month's bill and feed-in sections
 | Net electricity cost last month | feed-in − bill |
 | PV benefit total | EUR; attributes `missing_months`, `cumulative`, `projection` (chart data) |
 | Net investment, Open amount, Payback (%), Average monthly benefit, Break-even (date) | |
-| Fixed grid part (current) | EUR/month valid this month; attribute `periods` |
+| Fixed grid part (current), Fixed supplier part (current) | EUR/month valid this month; attribute `periods` |
 | Self-sufficiency, Self-consumption ratio | last 12 complete months |
 
 ## Statistics
