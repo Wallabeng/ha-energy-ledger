@@ -197,6 +197,18 @@ views:
                 name: Energiegemeinschaft €
               - entity: number.energy_ledger_bill_energy_community_kwh
                 name: Bezug EG kWh
+              - type: attribute
+                entity: select.energy_ledger_form_month
+                attribute: grid_fixed_eur
+                name: Netz-Fixanteil (enthalten)
+                suffix: €
+                icon: mdi:lock-outline
+              - type: attribute
+                entity: select.energy_ledger_form_month
+                attribute: supplier_fixed_eur
+                name: Lieferant-Fixanteil (enthalten)
+                suffix: €
+                icon: mdi:lock-outline
               - type: section
                 label: Einspeisung
               - entity: number.energy_ledger_feed_in_oemag
