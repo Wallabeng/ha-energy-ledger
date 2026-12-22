@@ -107,6 +107,12 @@ Comments are **not** preserved when Home Assistant writes the file.
 stored values; pressing *save* replaces that month's bill and feed-in sections
 (energy fallback, note and `*_fixed_eur` overrides are kept).
 
+Past months with missing entries are marked in the selector (`2024-02 ⚠️`; the marker is
+part of the option and state). Attributes: `month` (without marker), `missing_fields`
+(selected month) and `incomplete_months`. Expected are grid and supplier amount, the kWh
+belonging to an amount (and vice versa) and, once there is PV production or feed-in, a
+feed-in statement. Energy community fields are optional; enter `0` where nothing was billed.
+
 **Actions**
 
 | Action | Purpose |
@@ -139,6 +145,7 @@ Press **Export calculation** (diagnostic button) or run `energy_ledger.export_ca
 returns all rows in the action response, e.g. for use over the REST API). The CSV in `/config`
 has one row per month with every input, its source and each intermediate step:
 
+* `missing_fields`: bill and feed-in entries still to be made,
 * bill parts, fixed grid/supplier part applied and their source (`bill` / `period` / `none`),
   variable part, billed kWh,
 * the month's own price, the price used, `price_source` and the basis

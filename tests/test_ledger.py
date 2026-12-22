@@ -259,6 +259,30 @@ def test_example_ledger_is_valid() -> None:
     assert sum(inv.amount for inv in ledger.investments) == -15500
 
 
+def test_missing_fields() -> None:
+    full = {"grid_eur": 20, "supplier_eur": 30, "supplier_kwh": 100}
+    ledger = Ledger(
+        months={
+            "2024-01": MonthEntry(bill=dict(full)),  # before PV: no feed-in expected
+            "2024-02": MonthEntry(bill={"grid_eur": 20, "supplier_eur": 30}, feed_in={"oemag_kwh": 5}),
+            "2024-04": MonthEntry(bill={**full, "community_eur": 3}),
+            "2024-05": MonthEntry(bill={"grid_eur": 5, "supplier_eur": 0}, feed_in={"oemag_eur": 0}),
+        }
+    )
+    summary = compute(ledger, {}, date(2024, 6, 10))
+    assert {r.month: r.missing_fields for r in summary.months} == {
+        "2024-01": [],
+        "2024-02": ["supplier_kwh", "feed_in_oemag_eur"],
+        "2024-03": ["grid_eur", "supplier_eur", "feed_in"],
+        "2024-04": ["community_kwh", "feed_in"],
+        "2024-05": [],
+        "2024-06": [],  # current month: not due yet
+    }
+    # metered production means that feed-in is expected
+    summary = compute(ledger, {"2024-01": MonthEnergy(production_kwh=10)}, date(2024, 6, 10))
+    assert summary.months[0].missing_fields == ["feed_in"]
+
+
 def test_export_rows_and_csv() -> None:
     import csv
     import io

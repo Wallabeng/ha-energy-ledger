@@ -255,6 +255,29 @@ async def test_sensors_form_actions_and_statistics(
     with pytest.raises(ServiceValidationError):
         await hass.services.async_call(DOMAIN, "remove_grid_fixed", {"valid_from": "2023-06"}, True)
 
+    # February is over: it is marked as incomplete until its data is entered
+    freezer.move_to("2024-03-10 12:00:00+01:00")
+    await hass.services.async_call(DOMAIN, "reload", {}, True)
+    marked = hass.states.get(month)
+    assert marked.state == "2024-02 ⚠️"
+    assert marked.attributes["options"][:3] == ["2024-03", "2024-02 ⚠️", "2024-01"]
+    assert marked.attributes["month"] == "2024-02"
+    assert marked.attributes["missing_fields"] == ["supplier_kwh", "feed_in_oemag_kwh"]
+    assert marked.attributes["incomplete_months"] == ["2024-02"]
+    await hass.services.async_call("select", "select_option", {"entity_id": month, "option": "2024-01"}, True)
+    assert hass.states.get(month).attributes["missing_fields"] == []
+    await hass.services.async_call(
+        "select", "select_option", {"entity_id": month, "option": "2024-02 ⚠️"}, True
+    )
+    assert float(hass.states.get(grid).state) == 40
+    for key, value in (("form_bill_supplier_kwh", 60), ("form_feed_in_oemag_kwh", 50)):
+        field = _entity_id(hass, entry, "number", key)
+        await hass.services.async_call("number", "set_value", {"entity_id": field, "value": value}, True)
+    await hass.services.async_call("button", "press", {"entity_id": save}, True)
+    assert hass.states.get(month).state == "2024-02"
+    freezer.move_to("2024-02-10 12:00:00+01:00")
+    await hass.services.async_call(DOMAIN, "reload", {}, True)
+
     # Investments
     await hass.services.async_call(
         DOMAIN, "add_investment", {"date": "2024-02-01", "label": "Subsidy", "amount": 300}, True

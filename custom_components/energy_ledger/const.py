@@ -15,6 +15,8 @@ DEFAULT_LEDGER_FILE: Final = "energy_ledger.yaml"
 
 # Number of past months offered in the entry form month selector.
 FORM_MONTHS: Final = 36
+# Appended to months with missing entries in the month selector.
+MISSING_MARKER: Final = " ⚠️"
 
 SERVICE_SET_MONTH: Final = "set_month"
 SERVICE_DELETE_MONTH: Final = "delete_month"

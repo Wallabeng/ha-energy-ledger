@@ -166,7 +166,25 @@ views:
             show_header_toggle: false
             entities:
               - entity: select.energy_ledger_form_month
-                name: Monat
+                name: Monat (⚠️ = Daten fehlen)
+          - type: markdown
+            content: >-
+              {% set names = {
+                'grid_eur': 'Netz €', 'supplier_eur': 'Energie (Lieferant) €',
+                'supplier_kwh': 'Bezug Lieferant kWh', 'community_eur': 'Energiegemeinschaft €',
+                'community_kwh': 'Bezug EG kWh', 'feed_in': 'Einspeisung',
+                'feed_in_oemag_eur': 'OeMAG €', 'feed_in_oemag_kwh': 'OeMAG kWh',
+                'feed_in_community_eur': 'Einspeisung EG €',
+                'feed_in_community_kwh': 'Einspeisung EG kWh'} %}
+              {% set ns = namespace(missing=[]) %}
+              {% for f in state_attr('select.energy_ledger_form_month', 'missing_fields') or [] %}
+              {% set ns.missing = ns.missing + [names.get(f, f)] %}
+              {% endfor %}
+              {% if ns.missing %}⚠️ **Es fehlt noch:** {{ ns.missing | join(', ') }}
+              {% else %}✅ Für diesen Monat fehlt nichts.{% endif %}
+          - type: entities
+            show_header_toggle: false
+            entities:
               - type: section
                 label: Rechnung
               - entity: number.energy_ledger_bill_grid
@@ -214,8 +232,12 @@ views:
           - type: markdown
             content: >-
               {% set missing = state_attr('sensor.energy_ledger_pv_benefit_total', 'missing_months') or [] %}
-              {% if missing %}⚠️ **Unvollständige Monate:** {{ missing | join(', ') }}
-              {% else %}✅ Alle abgeschlossenen Monate vollständig.{% endif %}
+              {% set todo = state_attr('select.energy_ledger_form_month', 'incomplete_months') or [] %}
+              {% if todo %}⚠️ **Eingaben fehlen:** {{ todo | join(', ') }}
+              {% else %}✅ Alle abgeschlossenen Monate erfasst.{% endif %}
+
+
+              {% if missing %}⚠️ **Nutzen nicht berechenbar:** {{ missing | join(', ') }}{% endif %}
 
 
               {% for name, e in [('Netz', 'sensor.energy_ledger_fixed_grid_part_current'),
