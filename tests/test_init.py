@@ -202,7 +202,7 @@ async def test_sensors_form_actions_and_statistics(
     grid = _entity_id(hass, entry, "number", "form_bill_grid_eur")
     oemag = _entity_id(hass, entry, "number", "form_feed_in_oemag_eur")
     save = _entity_id(hass, entry, "button", "form_save")
-    assert hass.states.get(month).state == "2024-01"
+    assert hass.states.get(month).state == "2024-01 ⚠️"  # energy community data missing
     assert float(hass.states.get(grid).state) == 20
 
     # Saving keeps the fixed-part override, which is not in the form ...
