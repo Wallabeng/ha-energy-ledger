@@ -165,6 +165,14 @@ class Ledger:
                 value = period.eur
         return value
 
+    def applied_fixed(self, part: str, month: str) -> tuple[float, str]:
+        """Return the fixed ``part`` of ``month`` and its source (bill | period | none)."""
+        entry = self.months.get(month)
+        if entry and f"{part}_fixed_eur" in entry.bill:
+            return entry.bill[f"{part}_fixed_eur"], "bill"
+        has_period = any(p.valid_from <= month for p in self.fixed.get(part, []))
+        return self.fixed_for(part, month), "period" if has_period else "none"
+
     def set_fixed(self, part: str, valid_from: str, eur: float) -> None:
         """Add or replace the period of ``part`` starting at ``valid_from``."""
         if part not in FIXED_PARTS:
@@ -516,14 +524,7 @@ def compute(
         if any(k in bill for k in ("grid_eur", "supplier_eur", "community_eur")):
             res.bill_eur = _sum(bill, "grid_eur", "supplier_eur", "community_eur")
             for part in FIXED_PARTS:
-                if f"{part}_fixed_eur" in bill:
-                    res.fixed_eur[part], res.fixed_source[part] = bill[f"{part}_fixed_eur"], "bill"
-                else:
-                    value = ledger.fixed_for(part, key)
-                    res.fixed_eur[part] = value
-                    res.fixed_source[part] = (
-                        "period" if any(p.valid_from <= key for p in ledger.fixed.get(part, [])) else "none"
-                    )
+                res.fixed_eur[part], res.fixed_source[part] = ledger.applied_fixed(part, key)
             res.bill_variable_eur = max(res.bill_eur - sum(res.fixed_eur.values()), 0.0)
             billed_kwh = _sum(bill, "supplier_kwh", "community_kwh")
             res.billed_kwh_source = "bill"

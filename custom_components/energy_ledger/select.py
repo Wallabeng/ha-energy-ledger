@@ -12,7 +12,7 @@ from homeassistant.util import dt as dt_util
 from . import EnergyLedgerConfigEntry, EnergyLedgerData
 from .const import FORM_MONTHS, MISSING_MARKER
 from .entity import EnergyLedgerEntity
-from .ledger import add_months, month_key
+from .ledger import FIXED_PARTS, add_months, month_key
 
 
 async def async_setup_entry(
@@ -65,12 +65,18 @@ class FormMonthSelect(EnergyLedgerEntity, SelectEntity):
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        """Return the plain month and what is still missing."""
+        """Return the plain month, what is still missing and its fixed parts."""
         month, missing = self._data.form.month, self._missing
         return {
             "month": month,
             "missing_fields": missing.get(month, []),
             "incomplete_months": sorted(missing),
+            # flat keys, so that dashboards can show them as attribute rows
+            **{
+                f"{part}_fixed_eur": self._data.coordinator.ledger.applied_fixed(part, month)[0]
+                for part in FIXED_PARTS
+                if month
+            },
         }
 
     async def async_select_option(self, option: str) -> None:

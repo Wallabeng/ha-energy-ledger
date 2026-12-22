@@ -318,3 +318,13 @@ def test_export_rows_and_csv() -> None:
     assert list(parsed[0]) == list(EXPORT_COLUMNS)
     assert float(parsed[0]["price_eur_kwh"]) == pytest.approx(0.4)
     assert parsed[1]["benefit_eur"] == ""
+
+
+def test_applied_fixed() -> None:
+    ledger = parse_ledger(
+        "grid_fixed: [{from: 2024-02, eur: 5}]\n"
+        "months: {'2024-03': {bill: {grid_eur: 20, grid_fixed_eur: 7}}}"
+    )
+    assert ledger.applied_fixed("grid", "2024-01") == (0, "none")
+    assert ledger.applied_fixed("grid", "2024-02") == (5, "period")
+    assert ledger.applied_fixed("grid", "2024-03") == (7, "bill")

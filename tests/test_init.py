@@ -271,6 +271,7 @@ async def test_sensors_form_actions_and_statistics(
         "feed_in_community_kwh",
     ]
     assert marked.attributes["incomplete_months"] == ["2024-01", "2024-02"]
+    assert marked.attributes["supplier_fixed_eur"] == 0
     await hass.services.async_call(
         DOMAIN, "set_month", {"month": "2024-01", "community_eur": 0, "feed_in_community_eur": 0}, True
     )

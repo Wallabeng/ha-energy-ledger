@@ -109,7 +109,8 @@ stored values; pressing *save* replaces that month's bill and feed-in sections
 
 Past months with missing entries are marked in the selector (`2024-02 ⚠️`; the marker is
 part of the option and state). Attributes: `month` (without marker), `missing_fields`
-(selected month) and `incomplete_months`. All form fields are required, including those of
+(selected month), `incomplete_months` and `grid_fixed_eur` / `supplier_fixed_eur` (applied
+to the selected month: the bill's own value, else the period value). All form fields are required, including those of
 the energy community; the feed-in fields only once there is PV production or feed-in.
 Enter `0` EUR where nothing was billed; the kWh may then stay empty.
 
