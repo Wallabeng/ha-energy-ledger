@@ -4,11 +4,13 @@ from __future__ import annotations
 
 from homeassistant.components.number import NumberEntity, NumberMode
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import EnergyLedgerConfigEntry, EnergyLedgerData
-from .const import FORM_FIELDS
+from .const import DOMAIN, FORM_FIELDS
 from .entity import EnergyLedgerEntity
+from .ledger import FIXED_PARTS
 
 
 async def async_setup_entry(
@@ -17,6 +19,13 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up the form fields."""
+    # Remove the fixed-part fields earlier versions had in the form.
+    registry = er.async_get(hass)
+    for part in FIXED_PARTS:
+        unique_id = f"{entry.entry_id}_form_bill_{part}_fixed_eur"
+        if entity_id := registry.async_get_entity_id("number", DOMAIN, unique_id):
+            registry.async_remove(entity_id)
+
     async_add_entities(
         FormNumber(entry.runtime_data, entry.entry_id, section, key, unit)
         for section, key, unit in FORM_FIELDS

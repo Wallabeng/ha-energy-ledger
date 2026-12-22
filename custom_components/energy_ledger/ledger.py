@@ -415,6 +415,8 @@ class MonthResult:
     price_basis_months: list[str] = field(default_factory=list)
     feed_in_rate_eur_kwh: float | None = None
     cumulative_benefit_eur: float | None = None
+    # bill / feed-in entries still to be made (complete months only)
+    missing_fields: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -450,6 +452,25 @@ def _pick(primary: float | None, fallback: float | None) -> float | None:
     return primary if primary is not None else fallback
 
 
+def _missing_fields(entry: MonthEntry, *, feed_in_expected: bool) -> list[str]:
+    """Return the bill and feed-in entries of a month that are still missing.
+
+    Names are those of the set_month action. All amounts are required, and their
+    kWh unless the amount is 0 (nothing billed).
+    """
+    missing = [] if "grid_eur" in entry.bill else ["grid_eur"]
+    required = [(entry.bill, "", "supplier"), (entry.bill, "", "community")]
+    if feed_in_expected:
+        required += [(entry.feed_in, "feed_in_", "oemag"), (entry.feed_in, "feed_in_", "community")]
+    for section, prefix, source in required:
+        amount = section.get(f"{source}_eur")
+        if amount is None:
+            missing.append(f"{prefix}{source}_eur")
+        if amount != 0 and f"{source}_kwh" not in section:
+            missing.append(f"{prefix}{source}_kwh")
+    return missing
+
+
 def compute(
     ledger: Ledger,
     energy: dict[str, MonthEnergy],
@@ -463,6 +484,8 @@ def compute(
     keys = month_range(first_key, current_key)
 
     min_import = ledger.setting("min_import_kwh_for_price")
+
+    first_feed_in = min((key for key, entry in ledger.months.items() if entry.feed_in), default=None)
 
     results: list[MonthResult] = []
     # (variable EUR, billed kWh) per month for trailing averages
@@ -555,6 +578,13 @@ def compute(
             res.benefit_eur = res.self_consumption_kwh * res.price_eur_kwh + res.feed_in_eur
         if res.bill_eur is not None and res.feed_in_eur is not None and not res.feed_in_estimated:
             res.net_cost_eur = res.feed_in_eur - res.bill_eur
+
+        if res.complete:
+            res.missing_fields = _missing_fields(
+                entry,
+                feed_in_expected=bool(res.export_kwh or res.production_kwh)
+                or (first_feed_in is not None and key >= first_feed_in),
+            )
 
         results.append(res)
 
@@ -685,6 +715,7 @@ EXPORT_COLUMNS: tuple[str, ...] = (
     "cumulative_benefit_eur",
     "net_cost_eur",
     "note",
+    "missing_fields",
 )
 
 
@@ -752,6 +783,7 @@ def export_rows(ledger: Ledger, energy: dict[str, MonthEnergy], summary: Summary
                 "cumulative_benefit_eur": res.cumulative_benefit_eur,
                 "net_cost_eur": res.net_cost_eur,
                 "note": entry.note,
+                "missing_fields": " ".join(res.missing_fields),
             }
         )
     return rows

@@ -105,14 +105,8 @@
       "form_bill_grid_eur": {
         "name": "Rechnung: Netz"
       },
-      "form_bill_grid_fixed_eur": {
-        "name": "Rechnung: Netz Fixanteil (nur falls abweichend)"
-      },
       "form_bill_supplier_eur": {
         "name": "Rechnung: Energie (Lieferant)"
-      },
-      "form_bill_supplier_fixed_eur": {
-        "name": "Rechnung: Lieferant Fixanteil (nur falls abweichend)"
       },
       "form_bill_community_eur": {
         "name": "Rechnung: Energiegemeinschaft"

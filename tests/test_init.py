@@ -159,7 +159,13 @@ async def test_sensors_form_actions_and_statistics(
     freezer.move_to("2024-02-10 12:00:00+01:00")
     path = config_dir / "energy_ledger.yaml"
     path.write_text(LEDGER)
+    entry.add_to_hass(hass)
+    registry = er.async_get(hass)
+    old = registry.async_get_or_create(
+        "number", DOMAIN, f"{entry.entry_id}_form_bill_grid_fixed_eur", config_entry=entry
+    )
     await _setup(hass, entry)
+    assert registry.async_get(old.entity_id) is None  # field dropped from the form
 
     def state(domain: str, key: str):
         return hass.states.get(_entity_id(hass, entry, domain, key))
@@ -196,8 +202,20 @@ async def test_sensors_form_actions_and_statistics(
     grid = _entity_id(hass, entry, "number", "form_bill_grid_eur")
     oemag = _entity_id(hass, entry, "number", "form_feed_in_oemag_eur")
     save = _entity_id(hass, entry, "button", "form_save")
-    assert hass.states.get(month).state == "2024-01"
+    assert hass.states.get(month).state == "2024-01 ⚠️"  # energy community data missing
     assert float(hass.states.get(grid).state) == 20
+
+    # Saving keeps the fixed-part override, which is not in the form ...
+    await hass.services.async_call("number", "set_value", {"entity_id": grid, "value": 21}, True)
+    await hass.services.async_call("button", "press", {"entity_id": save}, True)
+    bill = parse_ledger(path.read_text()).months["2024-01"].bill
+    assert bill == {"grid_eur": 21, "grid_fixed_eur": 10, "supplier_eur": 30, "supplier_kwh": 100}
+    # ... and set_month can still change it
+    await hass.services.async_call(
+        DOMAIN, "set_month", {"month": "2024-01", "grid_eur": 20, "grid_fixed_eur": 9}, True
+    )
+    assert parse_ledger(path.read_text()).months["2024-01"].bill["grid_fixed_eur"] == 9
+    await hass.services.async_call(DOMAIN, "set_month", {"month": "2024-01", "grid_fixed_eur": 10}, True)
 
     # Enter February's bill through the form
     await hass.services.async_call("select", "select_option", {"entity_id": month, "option": "2024-02"}, True)
@@ -236,6 +254,45 @@ async def test_sensors_form_actions_and_statistics(
     assert float(state("sensor", "grid_fixed_current").state) == 0
     with pytest.raises(ServiceValidationError):
         await hass.services.async_call(DOMAIN, "remove_grid_fixed", {"valid_from": "2023-06"}, True)
+
+    # February is over: it is marked as incomplete until its data is entered
+    freezer.move_to("2024-03-10 12:00:00+01:00")
+    await hass.services.async_call(DOMAIN, "reload", {}, True)
+    marked = hass.states.get(month)
+    assert marked.state == "2024-02 ⚠️"
+    assert marked.attributes["options"][:3] == ["2024-03", "2024-02 ⚠️", "2024-01 ⚠️"]
+    assert marked.attributes["month"] == "2024-02"
+    assert marked.attributes["missing_fields"] == [
+        "supplier_kwh",
+        "community_eur",
+        "community_kwh",
+        "feed_in_oemag_kwh",
+        "feed_in_community_eur",
+        "feed_in_community_kwh",
+    ]
+    assert marked.attributes["incomplete_months"] == ["2024-01", "2024-02"]
+    await hass.services.async_call(
+        DOMAIN, "set_month", {"month": "2024-01", "community_eur": 0, "feed_in_community_eur": 0}, True
+    )
+    assert hass.states.get(month).attributes["incomplete_months"] == ["2024-02"]
+    await hass.services.async_call("select", "select_option", {"entity_id": month, "option": "2024-01"}, True)
+    assert hass.states.get(month).attributes["missing_fields"] == []
+    await hass.services.async_call(
+        "select", "select_option", {"entity_id": month, "option": "2024-02 ⚠️"}, True
+    )
+    assert float(hass.states.get(grid).state) == 40
+    for key, value in (
+        ("form_bill_supplier_kwh", 60),
+        ("form_bill_community_eur", 0),
+        ("form_feed_in_oemag_kwh", 50),
+        ("form_feed_in_community_eur", 0),
+    ):
+        field = _entity_id(hass, entry, "number", key)
+        await hass.services.async_call("number", "set_value", {"entity_id": field, "value": value}, True)
+    await hass.services.async_call("button", "press", {"entity_id": save}, True)
+    assert hass.states.get(month).state == "2024-02"
+    freezer.move_to("2024-02-10 12:00:00+01:00")
+    await hass.services.async_call(DOMAIN, "reload", {}, True)
 
     # Investments
     await hass.services.async_call(
