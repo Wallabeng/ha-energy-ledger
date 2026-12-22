@@ -260,27 +260,31 @@ def test_example_ledger_is_valid() -> None:
 
 
 def test_missing_fields() -> None:
-    full = {"grid_eur": 20, "supplier_eur": 30, "supplier_kwh": 100}
+    bill = {"grid_eur": 20, "supplier_eur": 30, "supplier_kwh": 100, "community_eur": 3, "community_kwh": 9}
+    feed = {"oemag_eur": 8, "oemag_kwh": 100, "community_eur": 2, "community_kwh": 20}
+    all_feed = [f"feed_in_{key}" for key in feed]
+    no_community = {k: v for k, v in bill.items() if not k.startswith("community")}
     ledger = Ledger(
         months={
-            "2024-01": MonthEntry(bill=dict(full)),  # before PV: no feed-in expected
-            "2024-02": MonthEntry(bill={"grid_eur": 20, "supplier_eur": 30}, feed_in={"oemag_kwh": 5}),
-            "2024-04": MonthEntry(bill={**full, "community_eur": 3}),
-            "2024-05": MonthEntry(bill={"grid_eur": 5, "supplier_eur": 0}, feed_in={"oemag_eur": 0}),
+            "2024-01": MonthEntry(bill=dict(bill)),  # before PV: no feed-in expected
+            "2024-02": MonthEntry(bill=no_community, feed_in={"oemag_eur": 8, "oemag_kwh": 100}),
+            "2024-04": MonthEntry(bill={**no_community, "community_eur": 3}),
+            # 0 EUR: nothing billed, no kWh needed
+            "2024-05": MonthEntry(bill={**no_community, "community_eur": 0}, feed_in=dict(feed)),
         }
     )
     summary = compute(ledger, {}, date(2024, 6, 10))
     assert {r.month: r.missing_fields for r in summary.months} == {
         "2024-01": [],
-        "2024-02": ["supplier_kwh", "feed_in_oemag_eur"],
-        "2024-03": ["grid_eur", "supplier_eur", "feed_in"],
-        "2024-04": ["community_kwh", "feed_in"],
+        "2024-02": ["community_eur", "community_kwh", "feed_in_community_eur", "feed_in_community_kwh"],
+        "2024-03": [*bill, *all_feed],
+        "2024-04": ["community_kwh", *all_feed],
         "2024-05": [],
         "2024-06": [],  # current month: not due yet
     }
     # metered production means that feed-in is expected
     summary = compute(ledger, {"2024-01": MonthEnergy(production_kwh=10)}, date(2024, 6, 10))
-    assert summary.months[0].missing_fields == ["feed_in"]
+    assert summary.months[0].missing_fields == all_feed
 
 
 def test_export_rows_and_csv() -> None:

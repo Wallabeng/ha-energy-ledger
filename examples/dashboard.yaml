@@ -172,7 +172,7 @@ views:
               {% set names = {
                 'grid_eur': 'Netz €', 'supplier_eur': 'Energie (Lieferant) €',
                 'supplier_kwh': 'Bezug Lieferant kWh', 'community_eur': 'Energiegemeinschaft €',
-                'community_kwh': 'Bezug EG kWh', 'feed_in': 'Einspeisung',
+                'community_kwh': 'Bezug EG kWh',
                 'feed_in_oemag_eur': 'OeMAG €', 'feed_in_oemag_kwh': 'OeMAG kWh',
                 'feed_in_community_eur': 'Einspeisung EG €',
                 'feed_in_community_kwh': 'Einspeisung EG kWh'} %}

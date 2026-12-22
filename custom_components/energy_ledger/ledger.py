@@ -455,23 +455,19 @@ def _pick(primary: float | None, fallback: float | None) -> float | None:
 def _missing_fields(entry: MonthEntry, *, feed_in_expected: bool) -> list[str]:
     """Return the bill and feed-in entries of a month that are still missing.
 
-    Names are those of the set_month action; ``feed_in`` means no statement at all.
-    Community fields are optional, but an amount needs its kWh and vice versa.
+    Names are those of the set_month action. All amounts are required, and their
+    kWh unless the amount is 0 (nothing billed).
     """
-    bill, feed = entry.bill, entry.feed_in
-    missing = [key for key in ("grid_eur", "supplier_eur") if key not in bill]
-    for section, prefix, source in (
-        (bill, "", "supplier"),
-        (bill, "", "community"),
-        (feed, "feed_in_", "oemag"),
-        (feed, "feed_in_", "community"),
-    ):
-        for have, need in (("eur", "kwh"), ("kwh", "eur")):
-            name = f"{prefix}{source}_{need}"
-            if section.get(f"{source}_{have}") and f"{source}_{need}" not in section and name not in missing:
-                missing.append(name)
-    if feed_in_expected and not feed:
-        missing.append("feed_in")
+    missing = [] if "grid_eur" in entry.bill else ["grid_eur"]
+    required = [(entry.bill, "", "supplier"), (entry.bill, "", "community")]
+    if feed_in_expected:
+        required += [(entry.feed_in, "feed_in_", "oemag"), (entry.feed_in, "feed_in_", "community")]
+    for section, prefix, source in required:
+        amount = section.get(f"{source}_eur")
+        if amount is None:
+            missing.append(f"{prefix}{source}_eur")
+        if amount != 0 and f"{source}_kwh" not in section:
+            missing.append(f"{prefix}{source}_kwh")
     return missing
 
 
