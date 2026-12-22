@@ -35,13 +35,12 @@ ATTR_AMOUNT: Final = "amount"
 ATTR_VALID_FROM: Final = "valid_from"
 
 # Form fields: (section, key) -> unit. Order is the display order.
+# The per-bill fixed-part overrides are deliberately not part of the form (set_month / file only).
 FORM_FIELDS: Final[tuple[tuple[str, str, str], ...]] = (
     ("bill", "grid_eur", "EUR"),
-    ("bill", "grid_fixed_eur", "EUR"),
     ("bill", "supplier_eur", "EUR"),
-    ("bill", "supplier_fixed_eur", "EUR"),
-    ("bill", "community_eur", "EUR"),
     ("bill", "supplier_kwh", "kWh"),
+    ("bill", "community_eur", "EUR"),
     ("bill", "community_kwh", "kWh"),
     ("feed_in", "oemag_eur", "EUR"),
     ("feed_in", "oemag_kwh", "kWh"),

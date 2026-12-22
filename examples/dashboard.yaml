@@ -162,8 +162,6 @@ views:
             content: >-
               Monat wählen – gespeicherte Werte werden geladen. Werte eintragen und
               **Rechnung speichern** drücken. Leere Felder werden nicht gespeichert.
-              Die Fixanteil-Felder **leer lassen**, außer die Rechnung weicht vom
-              hinterlegten Fixanteil ab (z. B. Tarifwechsel im Monat).
           - type: entities
             show_header_toggle: false
             entities:
@@ -173,16 +171,12 @@ views:
                 label: Rechnung
               - entity: number.energy_ledger_bill_grid
                 name: Netz €
-              - entity: number.energy_ledger_bill_grid_fixed_part_only_if_different
-                name: Netz Fixanteil € (nur falls abweichend)
               - entity: number.energy_ledger_bill_supplier_energy
                 name: Energie (Lieferant) €
-              - entity: number.energy_ledger_bill_supplier_fixed_part_only_if_different
-                name: Lieferant Fixanteil € (nur falls abweichend)
-              - entity: number.energy_ledger_bill_energy_community
-                name: Energiegemeinschaft €
               - entity: number.energy_ledger_bill_supplier_kwh
                 name: Bezug Lieferant kWh
+              - entity: number.energy_ledger_bill_energy_community
+                name: Energiegemeinschaft €
               - entity: number.energy_ledger_bill_energy_community_kwh
                 name: Bezug EG kWh
               - type: section

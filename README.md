@@ -61,7 +61,8 @@ net cost        = feed-in − bill
   `supplier_fixed`, each valid from a month until the next period).
   A bill's own `grid_fixed_eur` / `supplier_fixed_eur` overrides the period for
   that month only — leave these empty unless a bill is an exception (tariff change
-  within the month, correction bill, one-off fixed charge).
+  within the month, correction bill, one-off fixed charge). They are not part of the
+  entry form; set them with `energy_ledger.set_month` or in the file.
 * Months with less billed import than `min_import_kwh_for_price` (default 50 kWh)
   use the **trailing 12-month** weighted price, because the per-kWh price of tiny
   volumes is meaningless.
@@ -101,10 +102,10 @@ Comments are **not** preserved when Home Assistant writes the file.
 
 ## Entering data
 
-**Form entities** (for a dashboard): `select …_form_month`, ten `number` fields
+**Form entities** (for a dashboard): `select …_form_month`, nine `number` fields
 (bill and feed-in) and `button …_form_save_bill`. Selecting a month loads its
 stored values; pressing *save* replaces that month's bill and feed-in sections
-(energy fallback and note are kept).
+(energy fallback, note and `*_fixed_eur` overrides are kept).
 
 **Actions**
 

@@ -24,7 +24,8 @@ tests/             # test_ledger.py (pure), test_init.py (HA + recorder)
 
 - Business logic goes into `ledger.py` and is unit-tested there; HA files stay thin.
 - Ledger fields are defined once in `ledger.py` (`BILL_FIELDS`, `FEED_IN_FIELDS`,
-  `ENERGY_FIELDS`) and `const.FORM_FIELDS`; keep services.yaml and translations in sync.
+  `ENERGY_FIELDS`); `const.FORM_FIELDS` is the subset shown in the entry form (without the
+  per-bill `*_fixed_eur` overrides, which only `set_month` and the file offer). Keep services.yaml and translations in sync.
 - `strings.json` and `translations/*.json` are generated together (English + German);
   when changing names, update all three files.
 - Never commit a real ledger (contains private financial data); `.gitignore` excludes

@@ -159,7 +159,13 @@ async def test_sensors_form_actions_and_statistics(
     freezer.move_to("2024-02-10 12:00:00+01:00")
     path = config_dir / "energy_ledger.yaml"
     path.write_text(LEDGER)
+    entry.add_to_hass(hass)
+    registry = er.async_get(hass)
+    old = registry.async_get_or_create(
+        "number", DOMAIN, f"{entry.entry_id}_form_bill_grid_fixed_eur", config_entry=entry
+    )
     await _setup(hass, entry)
+    assert registry.async_get(old.entity_id) is None  # field dropped from the form
 
     def state(domain: str, key: str):
         return hass.states.get(_entity_id(hass, entry, domain, key))
@@ -198,6 +204,18 @@ async def test_sensors_form_actions_and_statistics(
     save = _entity_id(hass, entry, "button", "form_save")
     assert hass.states.get(month).state == "2024-01"
     assert float(hass.states.get(grid).state) == 20
+
+    # Saving keeps the fixed-part override, which is not in the form ...
+    await hass.services.async_call("number", "set_value", {"entity_id": grid, "value": 21}, True)
+    await hass.services.async_call("button", "press", {"entity_id": save}, True)
+    bill = parse_ledger(path.read_text()).months["2024-01"].bill
+    assert bill == {"grid_eur": 21, "grid_fixed_eur": 10, "supplier_eur": 30, "supplier_kwh": 100}
+    # ... and set_month can still change it
+    await hass.services.async_call(
+        DOMAIN, "set_month", {"month": "2024-01", "grid_eur": 20, "grid_fixed_eur": 9}, True
+    )
+    assert parse_ledger(path.read_text()).months["2024-01"].bill["grid_fixed_eur"] == 9
+    await hass.services.async_call(DOMAIN, "set_month", {"month": "2024-01", "grid_fixed_eur": 10}, True)
 
     # Enter February's bill through the form
     await hass.services.async_call("select", "select_option", {"entity_id": month, "option": "2024-02"}, True)

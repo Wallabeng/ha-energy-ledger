@@ -44,7 +44,9 @@ from .const import (
 )
 from .coordinator import EnergyLedgerCoordinator
 from .ledger import (
+    BILL_FIELDS,
     ENERGY_FIELDS,
+    FEED_IN_FIELDS,
     FIXED_PARTS,
     Investment,
     Ledger,
@@ -106,14 +108,17 @@ def _month(value: object) -> str:
 
 _AMOUNT = vol.All(vol.Coerce(float), vol.Range(min=0))
 
+# set_month parameter -> (section, key)
+MONTH_PARAMS: dict[str, tuple[str, str]] = {
+    **{key: ("bill", key) for key in BILL_FIELDS},
+    **{f"feed_in_{key}": ("feed_in", key) for key in FEED_IN_FIELDS},
+    **{key: ("energy", key) for key in ENERGY_FIELDS},
+}
+
 SET_MONTH_SCHEMA = vol.Schema(
     {
         vol.Required(ATTR_MONTH): _month,
-        **{
-            vol.Optional(key if section == "bill" else f"feed_in_{key}"): _AMOUNT
-            for section, key, _ in FORM_FIELDS
-        },
-        **{vol.Optional(key): _AMOUNT for key in ENERGY_FIELDS},
+        **{vol.Optional(name): _AMOUNT for name in MONTH_PARAMS},
         vol.Optional(ATTR_NOTE): cv.string,
     }
 )
@@ -178,13 +183,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
         def mutate(ledger: Ledger) -> None:
             entry = ledger.months.setdefault(month, MonthEntry())
-            for section, key, _ in FORM_FIELDS:
-                name = key if section == "bill" else f"feed_in_{key}"
+            for name, (section, key) in MONTH_PARAMS.items():
                 if name in data:
                     getattr(entry, section)[key] = data[name]
-            for key in ENERGY_FIELDS:
-                if key in data:
-                    entry.energy[key] = data[key]
             if ATTR_NOTE in data:
                 entry.note = data[ATTR_NOTE] or None
 

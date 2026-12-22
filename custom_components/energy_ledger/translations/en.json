@@ -105,14 +105,8 @@
       "form_bill_grid_eur": {
         "name": "Bill: grid"
       },
-      "form_bill_grid_fixed_eur": {
-        "name": "Bill: grid fixed part (only if different)"
-      },
       "form_bill_supplier_eur": {
         "name": "Bill: supplier energy"
-      },
-      "form_bill_supplier_fixed_eur": {
-        "name": "Bill: supplier fixed part (only if different)"
       },
       "form_bill_community_eur": {
         "name": "Bill: energy community"

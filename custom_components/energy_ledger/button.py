@@ -43,8 +43,11 @@ class FormSaveButton(EnergyLedgerEntity, ButtonEntity):
 
         def mutate(ledger: Ledger) -> None:
             entry = ledger.months.setdefault(month, MonthEntry())
-            # The form owns bill and feed-in completely; energy and note are kept.
-            entry.bill = {k: v for (s, k), v in values.items() if s == "bill" and v is not None}
+            # The form owns its fields; energy, note and fixed-part overrides are kept
+            # (the overrides only as long as there is a bill they belong to).
+            bill = {k: v for (s, k), v in values.items() if s == "bill" and v is not None}
+            overrides = {k: v for k, v in entry.bill.items() if ("bill", k) not in values}
+            entry.bill = {**bill, **overrides} if bill else {}
             entry.feed_in = {k: v for (s, k), v in values.items() if s == "feed_in" and v is not None}
             if entry.is_empty():
                 ledger.months.pop(month, None)
